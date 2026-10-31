@@ -148,5 +148,52 @@ function fresh(activeWindowMs) {
 	check("历史 ERROR 21 分钟后 tasks = []", reducer.tasks().length, 0);
 }
 
+// ── 场景 9（BUG-005，2026-11-01）：turn-end 的 blocked WAITING 不能永久卡住 ──
+// 现场：会话 session-60b4c1ed 归档后仍停在 WAITING(phase=turn-end)，
+// priority 60 压死正在跑的 WORKING(50)，球永远显示「等你确认」不再更新。
+{
+	const { reducer, clock } = fresh();
+	const K = session("session-K-blocked");
+	reducer.handle(K, ev("turn/start", 1));
+	reducer.handle(K, ev("turn/end", 2, { reason: { kind: "blocked" } }));
+	check("blocked 刚结束 select() = WAITING", reducer.select().state, CompanionState.WAITING);
+	check("blocked 刚结束 phase = turn-end", reducer.select().payload.phase, "turn-end");
+
+	clock.advance(6 * 60 * 1000); // 超过余温窗口
+	check("blocked 6 分钟后不再算活跃", reducer.select().state, CompanionState.IDLE);
+	check("blocked 6 分钟后 tasks 清空", reducer.tasks().length, 0);
+
+	// 关键：它不能压过真正在跑的会话
+	const L = session("session-L-working");
+	reducer.handle(L, ev("turn/start", 1));
+	check("blocked 过气后 WORKING 会话能顶上来", reducer.select().state, CompanionState.THINKING);
+	check("tasks 只剩正在跑的 L", reducer.tasks().map((x) => x.sessionId).join(","), "session-L-working");
+}
+
+// ── 场景 10：turn 内的 WAITING 必须**永远**显示（这是真在等人，不能被余温清掉）──
+{
+	const { reducer, clock } = fresh();
+	const M = session("session-M-approval");
+	reducer.handle(M, ev("turn/start", 1));
+	reducer.handle(M, ev("approval/asked", 2, { id: "ap-1", toolName: "shell" }));
+	check("审批等待时 select() = WAITING", reducer.select().state, CompanionState.WAITING);
+	check("审批等待时 phase = approval", reducer.select().payload.phase, "approval");
+
+	clock.advance(60 * 60 * 1000); // 一小时都没人理
+	check("turn 内的 WAITING 一小时后仍显示", reducer.select().state, CompanionState.WAITING);
+	check("turn 内的 WAITING 一小时后仍在 tasks", reducer.tasks().length, 1);
+}
+
+// ── 场景 11：用户提问工具（tool/call 命中 isUserQuestionTool）同样永远显示 ──
+{
+	const { reducer, clock } = fresh();
+	const N = session("session-N-question");
+	reducer.handle(N, ev("turn/start", 1));
+	reducer.handle(N, ev("tool/call", 2, { name: "ask_user_question", callId: "c9" }));
+	check("用户提问时 select() = WAITING", reducer.select().state, CompanionState.WAITING);
+	clock.advance(60 * 60 * 1000);
+	check("用户提问一小时后仍显示", reducer.select().state, CompanionState.WAITING);
+}
+
 console.log(`\n结果：${pass} passed, ${fail} failed`);
 process.exit(fail === 0 ? 0 : 1);

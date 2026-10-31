@@ -437,22 +437,23 @@ class CompanionReducer {
 	/**
 	 * 这条记录现在还值不值得被显示。
 	 *
-	 * 进行中的状态（THINKING/WORKING/WAITING）永远算活跃；
-	 * 终态（SUCCESS/ERROR）只在「最近一次 turn/end 之后没再收到任何事件」**且**不超过
-	 * activeWindowMs 时算活跃 —— 一旦这个会话又来了新事件（新的一轮、新内容），
-	 * 说明它已经翻篇，不再代表「当前」。
+	 * ① **还在 turn 里**（turnActive）的记录永远算活跃。
+	 * ② 终态（SUCCESS / ERROR / turn-end 的 WAITING）只在「最近一次 turn/end 之后没再收到
+	 *    任何事件」**且**不超过 activeWindowMs 时算活跃 —— 一旦这个会话又来了新事件
+	 *    （新的一轮、新内容），说明它已经翻篇，不再代表「当前」。
+	 *
+	 * ⚠️ 判断依据是 `turnActive`，**不是状态名**。2026-11-01 踩过：
+	 *    `turn/end` 里 `reason.kind === "blocked"` 也会落到 `WAITING`（`phase: "turn-end"`），
+	 *    那是「这一轮被挡住了」的终态，不是「正在等人回答」。当时把 WAITING 一律当成
+	 *    「永远活跃」，结果一个被归档的会话永久停在 `等你确认`（priority 60），
+	 *    把真正在跑的会话（WORKING 50）压死，球再也不更新。
+	 *    真正的活跃等待（approval/asked、用户提问工具）都在 turn 内，turnActive 为真。
 	 *
 	 * 判「有没有新事件」看 updatedAt（每个事件都推进），不看 setClock（只在状态变化时推进）：
-	 * assistant/chunk 这类事件不改变状态、不走 #update，用 setClock 判断会让旧 ERROR 永远保鲜。
+	 * assistant/chunk 这类事件不改变状态、不走 #update，用 setClock 判断会让旧终态永远保鲜。
 	 */
 	#isActive(record) {
-		if (
-			record.state === CompanionState.THINKING ||
-			record.state === CompanionState.WORKING ||
-			record.state === CompanionState.WAITING
-		) {
-			return true;
-		}
+		if (record.turnActive === true) return true;
 		// bornClock 存在 = 记录刚建好、还没走完第一拍的归约，不是「历史终态」。
 		if (record.bornClock !== undefined) return true;
 		// updatedAt 每个事件都会推进（不是 setClock）：这样「终态之后又来了事件」一定能被发现。

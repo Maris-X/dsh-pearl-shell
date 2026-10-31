@@ -12,7 +12,10 @@
 from __future__ import annotations
 
 import math
+import os
+import subprocess
 import sys
+import time
 
 from PySide6.QtCore import QPoint, QRectF, Qt, QTimer
 from PySide6.QtGui import (
@@ -35,11 +38,18 @@ from core import (
     STATE_LABEL,
     PetConfig,
     StateClient,
+    app_dir,
     config_path,
 )
 from sound import SoundPlayer
 
 RING_WIDTH_RATIO = 0.045   # 进度环粗细 / 球尺寸
+
+# 重启时传给新进程的参数：让它知道「别因为互斥量已被占用就退出，等一会儿再接管」。
+RESTART_FLAG = "--restart"
+# 新进程等旧进程释放互斥量的最长时长 / 重试间隔（秒）。
+RESTART_WAIT_SECONDS = 8.0
+RESTART_POLL_INTERVAL = 0.15
 
 
 def _log_exc(where: str, exc: BaseException) -> None:
@@ -93,12 +103,17 @@ def _force_show(widget) -> None:
         _log_exc("force_show failed", e)
 
 
-def _acquire_single_instance():
+def _acquire_single_instance(wait_seconds: float = 0.0, name: str = "Global\\DSHWhaleBallSingleton"):
     """拿一个本机唯一互斥量，挡住第二个悬浮球进程。
 
     宿主插件重载/重试时可能把 exe 拉起两次（实测出现过两个球）。
     这里用 Windows 命名互斥量，进程退出内核自动释放，不用清理文件。
     非 Windows 或调用失败时返回一个占位对象，保持「不阻塞启动」。
+
+    `wait_seconds > 0` 时进入「重启接管」模式：如果互斥量已被占用，
+    不立刻退出，而是隔一会儿重试，直到旧进程退出、把互斥量让出来。
+    用于右键菜单「重启悬浮球」—— 不这样的话，新进程一启动就会被
+    「已有实例」挡住，结果新旧两个都没了，球凭空消失。
     """
     try:
         import ctypes
@@ -107,14 +122,22 @@ def _acquire_single_instance():
         kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
         kernel32.CreateMutexW.restype = wintypes.HANDLE
         kernel32.CreateMutexW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR]
-        handle = kernel32.CreateMutexW(None, False, "Global\\DSHWhaleBallSingleton")
-        if not handle:
-            return object()
+        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
         ERROR_ALREADY_EXISTS = 183
-        if ctypes.get_last_error() == ERROR_ALREADY_EXISTS:
-            # 已有实例在跑，安静退出
-            return None
-        return handle
+
+        deadline = time.monotonic() + max(0.0, wait_seconds)
+        while True:
+            handle = kernel32.CreateMutexW(None, False, name)
+            if not handle:
+                # 创建失败时不阻塞启动，交给后面自己判断
+                return object()
+            if ctypes.get_last_error() != ERROR_ALREADY_EXISTS:
+                return handle
+            # 已有实例在跑：这个 handle 指向别人的互斥量，先还回去
+            kernel32.CloseHandle(handle)
+            if time.monotonic() >= deadline:
+                return None
+            time.sleep(RESTART_POLL_INTERVAL)
     except Exception:
         return object()
 
@@ -218,6 +241,41 @@ class WhaleBall(QWidget):
         if self._tray is not None:
             self._tray.hide()
         QApplication.quit()
+
+    def _restart_app(self) -> None:
+        """重启悬浮球：拉起一个新进程，然后退出自己。
+
+        三处坑（都在这里处理掉，别删注释）：
+        1. **互斥量**：`Global\\DSHWhaleBallSingleton` 还在自己手里，新进程如果直接启动
+           会判定「已有实例」并安静退出 → 新旧都没了。所以给新进程传 `--restart`，
+           它会在 main() 里等这个互斥量被释放（最多 RESTART_WAIT_SECONDS 秒）。
+        2. **绝不能加 windowsHide**：那会给新进程的 STARTUPINFO 塞 SW_HIDE，
+           让 Qt 新窗口全部继承隐藏态（BUG-001 的教训，2026-10-18 踩过）。
+        3. **先保存位置**：否则拖动后没松手就重启，位置会丢。
+        """
+        self._save_position()
+        try:
+            if getattr(sys, "frozen", False):
+                # 打包态：sys.executable 就是 exe 本身
+                args = [sys.executable, RESTART_FLAG]
+            else:
+                # 源码态：python pet.py --restart
+                args = [sys.executable, os.path.abspath(__file__), RESTART_FLAG]
+            subprocess.Popen(
+                args,
+                cwd=str(app_dir()),
+                close_fds=True,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        except Exception as e:
+            _log_exc("restart failed", e)
+            return
+        if self._tray is not None:
+            self._tray.hide()
+        # 先让事件循环转一圈，确保新进程真的起来了，再退出自己
+        QTimer.singleShot(120, QApplication.quit)
 
     # ── 尺寸 ──
     def _apply_size(self) -> None:
@@ -585,6 +643,7 @@ class WhaleBall(QWidget):
 
         menu.addSeparator()
         hide_act = menu.addAction("隐藏悬浮球")
+        restart_act = menu.addAction("重启悬浮球")
         menu.addSeparator()
         quit_act = menu.addAction("退出悬浮球")
 
@@ -605,6 +664,9 @@ class WhaleBall(QWidget):
             self._sound.enabled = self.cfg.sound_enabled
         elif chosen is hide_act:
             self.hide_to_tray()
+            return
+        elif chosen is restart_act:
+            self._restart_app()
             return
         elif chosen is quit_act:
             self._save_position()
@@ -674,7 +736,12 @@ def main() -> int:
 
     # 单实例：宿主可能因为重载/重试把 exe 拉起两次，出现两个球。
     # 用本机命名互斥量挡住后来者（Windows 内核对象，进程退出自动释放）。
-    holder = _acquire_single_instance()
+    #
+    # 右键「重启悬浮球」会带 RESTART_FLAG 拉起新进程：这时旧进程还攥着互斥量，
+    # 新进程必须等它退出、把互斥量让出来，否则一启动就被判「已有实例」而安静退出，
+    # 结果新旧两个都没了（球凭空消失）。所以带 flag 时进入等待重试模式。
+    restarting = RESTART_FLAG in sys.argv
+    holder = _acquire_single_instance(RESTART_WAIT_SECONDS if restarting else 0.0)
     if holder is None:
         return 0
 
