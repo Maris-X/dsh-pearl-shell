@@ -1,0 +1,12 @@
+# dsh-whale-ball —— profile 补丁层
+#
+# 说明：Cordis 的 patch 条目是「整条替换」而不是深合并，所以 config 必须写全，
+# 否则未列出的键会被宿主默认值覆盖掉。这里只插一行宿主侧插件入口，
+# 客户端（client.js）由 dsh.client 字段自动注入，不需要单独一行；
+# 前提是 package.json 的 exports 里保留 "./client": "./client.js"，缺少它宿主会抛
+# "declares dsh.client but exports no ./client bundle" 并导致 dsh-client-modules
+# 不激活（整机启动失败）。若将来加了 "./client" 之外的入口，记得同步这里。
+- insert:
+    - id: whale-ball
+      name: dsh-whale-ball
+      config: {}

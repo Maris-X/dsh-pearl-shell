@@ -1,0 +1,38 @@
+{
+  "name": "dsh-whale-ball",
+  "version": "0.1.0",
+  "private": true,
+  "description": "鲸鱼悬浮球：把 DSH 会话事件翻译成 THINKING/WORKING/WAITING/SUCCESS/ERROR 状态与中文提示文案，并暴露本地调试接口。",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "PROVENANCE.md"
+  ],
+  "license": "BSD-3-Clause",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.2",
+    "@deepseek-ai/schemastery": "^3.18.1",
+    "@deepseek-ai/cosmokit": "^1.8.5"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [],
+      "immediately": true
+    }
+  }
+}
