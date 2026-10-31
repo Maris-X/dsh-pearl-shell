@@ -1,13 +1,55 @@
 # 鲸鱼悬浮球插件 —— 新对话接续说明
 
 > 新开一个对话时，让它先读这个文件，就能立刻接着干活。
-> 最后更新：**2026-10-22 20:55**（BUG-004 代码已修 + 已部署，**等主人重启 DSH 验证**）
+> 最后更新：**2026-11-01 00:20**（BUG-005 已修并实机验证；右键新增「重启悬浮球」；Git 已接管）
 
 ---
 
-## 🔴 最紧要的一件事（2026-10-22，先看这段）
+## ✅ 当前状态（2026-11-01 00:16 实测，全部正常）
 
-**BUG-004 已修完并拷到已安装目录，但 DSH 还没重启，新代码还没生效。**
+| 项 | 值 |
+| --- | --- |
+| `/state` | `WORKING` / `tool-call`（正常跟随） |
+| 配置键 | **20**（含 `activeWindowMs=300000`） |
+| 桌面球 | pid 34948，exe 2026-11-01 00:05:39（含右键「重启悬浮球」） |
+| `pet-error.log` | 不存在（无异常） |
+| Git | 已建仓库并推到 https://github.com/Maris-X/dsh-whale-ball ，最新提交 `3f811f2` |
+
+**已修完的 BUG：001 / 002 / 003 / 004 / 005 全部已修并验证，当前无已知待修项。**
+
+---
+
+## ⚠️ 路径纠正（非常重要，2026-11-01 发现）
+
+**真实生效位置是 `E:\DSH\profiles\desktop\vendor\dsh-whale-ball\`，不是 `node_modules\`。**
+
+`profile\package.json` 里写着：
+
+```json
+"dsh-whale-ball": "link:E:/DSH/profiles/desktop/vendor/dsh-whale-ball"
+```
+
+也就是说 `node_modules\dsh-whale-ball` 只是个 **link（快捷方式）**。
+往 `node_modules` 里拷文件能生效（链接会写到 vendor），但：
+
+- **删除/改名要动 vendor**，动 node_modules 那个链接本身会把链接搞坏
+- 判断「装的到底是哪份」时，看**运行中进程的 Path**，不要看 node_modules
+
+---
+
+## 🆕 右键「重启悬浮球」（2026-11-01 新增）
+
+右键菜单 → 「重启悬浮球」→ 球拉起新进程并退出自己。
+
+- 新进程带 `--restart`，会等旧进程释放互斥量 `Global\DSHWhaleBallSingleton`（最多 8 秒）
+- 详见 `修复日志\2026-11-01_右键重启悬浮球.md`
+- ⚠️ 改了 `pet.py` 必须重新打包 exe 才生效
+
+---
+
+## 🔴 最紧要的一件事（2026-10-22，已解决，留档）
+
+**BUG-004 已修完并实机验证通过**（2026-11-01 复核，`activeWindowMs` 正常生效）。
 
 - 症状：没有对话在跑，球却常驻红色「出错了 / 任务好像遇到一点问题呢」
 - 根因：会话记录**没有过期概念**。历史某次 `turn/end` 是 `error`（会话
@@ -17,14 +59,21 @@
 - 修法（方案 A，主人 20:45 拍板）：`index.js` 引入 **`activeWindowMs` 活跃窗口**（默认 5 分钟），
   `select()` 与 `tasks()` 都只挑「进行中」或「刚刚结束且没再收到新事件」的会话；
   全都不活跃 → 返回 IDLE 静息态。新增第 **20** 个配置键 `activeWindowMs`。
-- 验证：单测 `whale-ball\test-bug004.mjs` **18 passed / 0 failed**（含「历史 ERROR 21 分钟后回 IDLE」）。
-- 部署：源与已装 `index.js` SHA256 = `C63378B39A092A8F…`，51324 B。备份 `index.js.bak-pre-bug004`。
-- **待主人重启后复验**：`config` 键数 19→**20**、`activeWindowMs=300000`、`tasks` 里不再有那条 ERROR。
-  详见 `运行日志\2026-10-22_20-50_BUG004修完待重启基线.md` 的「重启后要做的事」。
-  用一条命令看：
-  ```powershell
-  node -e "fetch('http://127.0.0.1:<端口>/plugins/dsh-whale-ball/state').then(r=>r.json()).then(j=>console.log(j.snapshot.state,'keys='+Object.keys(j.config).length,'win='+j.config.activeWindowMs,'tasks='+j.snapshot.tasks.length))"
-  ```
+- ⚠️ **BUG-005 是它的补丁**：`turn/end(blocked)` 也会产生 WAITING，
+  当时把它当「永远活跃」，导致归档会话永久卡「等你确认」。见下一条。
+
+---
+
+## 🔴 BUG-005：会话归档后永久卡「等你确认」（2026-11-01 已修）
+
+- 症状：球一直显示「等你确认」，正在跑的会话顶不上来
+- 根因：`#isActive()` 把 `WAITING` 一律当「永远活跃」，但
+  `turn/end` 且 `reason.kind === "blocked"` 也产生 WAITING（`phase: turn-end`），那是终态。
+  归档 ≠ 销毁，宿主不发 `session/disposed`，这条记录永久留在 Map 里，priority 60 压死 WORKING 50。
+- 修法：判活跃改用 **`turnActive`**，不再看状态名。
+  turn 内的 WAITING（审批、用户提问）永远显示；turn-end 的 WAITING 走 5 分钟余温。
+- 验证：单测 **30 passed / 0 failed**（含「审批等待一小时后仍显示」的回归）
+- 详见 `修复日志\2026-11-01_WAITING永久卡住.md`
 
 ---
 
