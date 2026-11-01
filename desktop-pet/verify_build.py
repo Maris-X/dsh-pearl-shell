@@ -11,9 +11,21 @@ import types
 
 
 def find_constant(code, needle, found=None):
-    """递归扫 code object 的常量表（含嵌套函数）。"""
+    """递归扫 code object，找目标字符串。
+
+    三种地方都要扫（只扫 co_consts 会漏方法名，2026-11-01 踩过）：
+    - co_consts：字符串字面量（含注释字符串）
+    - co_names / co_varnames：属性名、全局名（`self._watch_screens()` 的方法名在这）
+    - co_name：函数 / 类自身的名字（`def _on_screens_changed` 的 code.co_name）
+    """
     if found is None:
         found = []
+    own = getattr(code, "co_name", "")
+    if needle in own:
+        found.append(own)
+    for name in list(code.co_names) + list(code.co_varnames):
+        if needle in name:
+            found.append(name)
     for const in code.co_consts:
         if isinstance(const, types.CodeType):
             find_constant(const, needle, found)

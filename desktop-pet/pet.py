@@ -190,6 +190,22 @@ class WhaleBall(QWidget):
 
         self._restore_position()
         self._setup_tray()
+        self._watch_screens()
+
+    def _watch_screens(self) -> None:
+        """监听显示器变化，随时把球拉回可见区域。
+
+        拔掉副屏 / 改分辨率 / 切主屏时，旧坐标可能落在屏幕外，
+        表现就是「进程在跑、有声音、但看不到球」（2026-11-01 实际发生）。
+        """
+        try:
+            app = QGuiApplication.instance()
+            if app is None:
+                return
+            for signal in (app.primaryScreenChanged, app.screenAdded, app.screenRemoved):
+                signal.connect(self._on_screens_changed)
+        except Exception as e:
+            _log_exc("watch screens failed", e)
 
     # ── 托盘：隐藏球之后还能找回来 ──
     def _setup_tray(self) -> None:
@@ -226,6 +242,8 @@ class WhaleBall(QWidget):
         if self.isVisible():
             self.hide_to_tray()
         else:
+            # 显示前先确保在屏幕内：否则「显示」了也还是看不见（2026-11-01 实测坑）。
+            self._snap_back_into_screen()
             self.show()
             self.raise_()
 
@@ -302,6 +320,11 @@ class WhaleBall(QWidget):
             return
         if self.cfg.x is not None and self.cfg.y is not None:
             self.move(int(self.cfg.x), int(self.cfg.y))
+            # ⚠️ 保存的坐标可能来自另一套显示器配置（拔掉副屏 / 改了分辨率 /
+            # 笔记本换过外接屏），直接 move 会把球送到屏幕外面：进程在跑、
+            # 提示音会响、设置页显示「已连接」，但桌面上就是看不见。
+            # 2026-11-01 实测：pet-config.json 存着 x=2486，而屏幕只有 1707 宽。
+            self._snap_back_into_screen()
             return
         size = self._size
         margin = 24
@@ -313,6 +336,16 @@ class WhaleBall(QWidget):
         }
         x, y = mapping.get(self.cfg.position, mapping["right-bottom"])
         self.move(int(x), int(y))
+
+    def _on_screens_changed(self, *_args) -> None:
+        """显示器增删 / 主屏切换 / 分辨率变化时，把球拉回可见区域。
+
+        不监听这个的话，拔掉副屏球就留在屏幕外了，只能手动改配置或重启。
+        """
+        try:
+            self._snap_back_into_screen()
+        except Exception as e:
+            _log_exc("screens changed failed", e)
 
     def _save_position(self) -> None:
         pt = self.pos()
