@@ -476,18 +476,31 @@ class WhaleBall(QWidget):
 
         state = self.client.state if self.cfg.enabled else "IDLE"
         content = float(self._size)          # 白底方块边长
-        shadow_pad = self._shadow_pad()      # 给投影预留的空间
-        total = content + shadow_pad * 2.0   # 窗口实际边长
+        # ⚠️ BUG-007（2026-11-04）：旧写法
+        #     total = content + shadow_pad*2;  pad = shadow_pad + ring_w + 0.5
+        #   ① pad 只加在左上，白底在窗口里偏右下 2.75px；
+        #   ② 环是按「边长」画的，环心跟着偏，半径 38.6px 又大于窗口半宽 37px
+        #      → 右侧和下侧被窗边裁掉，桌面球上就是「进度环下方、右侧缺一块」。
+        # 现在：白底严格居中于窗口，环以同一个圆心画，半径再夹一次到窗口内。
+        total = float(self.width())
+        pad = (total - content) / 2.0
+        cx = cy = total / 2.0
 
         ring_w = max(1.6, content * RING_WIDTH_RATIO)
-        pad = shadow_pad + ring_w + 0.5
+        # 环要圈住白底方块的四个角，所以半径至少是「半对角线 + 间距」
+        ring_gap = max(2.0, content * 0.040)
+        ring_r = content / 2.0 * math.sqrt(2.0) + ring_gap
+        # 夹一次：保证整圈（含画笔宽度）都落在窗口内，任何尺寸都不会再被裁
+        max_r = total / 2.0 - ring_w / 2.0 - 2.0
+        if max_r > 0:
+            ring_r = min(ring_r, max_r)
 
-        # 进度环（紧贴白色方块外侧）
+        # 进度环（圈住白色方块，圆心与白底同心）
         prog = self.client.progress if self.cfg.show_progress else None
         if prog:
             done, total_n = prog
             ratio = (done / total_n) if total_n else 0.0
-            art.draw_ring(p, ratio, self._accent_color(state), pad * 2 + content, ring_w, pad=0.0)
+            art.draw_ring(p, ratio, self._accent_color(state), cx, cy, ring_r, ring_w)
 
         # 白底圆角方块 + 深蓝鲸鱼（含多层灰色渐变投影）
         face = content
@@ -519,11 +532,23 @@ class WhaleBall(QWidget):
             )
 
     def _shadow_pad(self) -> float:
-        """投影需要的外扩空间（像素）。
+        """白底到窗口边的留白（像素）。
 
-        最外层阴影外扩 20%，这里留 24% 保证不会被窗口裁掉。
+        三个约束取最大值：
+        1. 投影外扩：最外层阴影外扩 20%，留 24% 保证不会被窗口裁掉；
+        2. 保底 12px；
+        3. **进度环**：环要圈住白底四个角，半径至少是「半对角线 + 间距」，
+           再算上环的画笔宽度——旧版没算这一项，环直接被窗边切掉
+           （BUG-007，2026-11-04）。
         """
-        return max(12.0, self._size * 0.24)
+        size = float(self._size)
+        ring_w = max(1.6, size * RING_WIDTH_RATIO)
+        ring_gap = max(2.0, size * 0.040)
+        # 环外沿相对白底中心需要的半径 + 画笔半宽 + 3px 安全余量。
+        # 3px 是留给人像素取整的：窗口边长要取整，取整会「少给」半像素，
+        # 安全余量太小的话某些尺寸下环还是会被压缩一点点。
+        ring_need = size / 2.0 * math.sqrt(2.0) + ring_gap + ring_w / 2.0 + 3.0 - size / 2.0
+        return max(12.0, size * 0.24, ring_need)
 
     # ── 跟随：球一动，面板/气泡跟着走 ──
     def moveEvent(self, ev) -> None:

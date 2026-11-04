@@ -174,13 +174,26 @@ def draw_lamp(p: QPainter, color: QColor, alpha: float, cx: float, cy: float, d:
     p.drawEllipse(QPointF(cx - d * 0.15, cy - d * 0.16), d * 0.15, d * 0.15)
 
 
-def draw_ring(p: QPainter, ratio: float, accent: QColor, size: float, width: float, pad: float = 0.0) -> None:
-    """进度环：贴着白色方块外侧一圈。
+def draw_ring(
+    p: QPainter,
+    ratio: float,
+    accent: QColor,
+    cx: float,
+    cy: float,
+    radius: float,
+    width: float,
+) -> None:
+    """进度环：以 (cx, cy) 为圆心、radius 为半径画一圈。
 
-    pad 必须与 draw_face 的 pad 一致，环才不会被方块盖住。
+    ⚠️ BUG-007（2026-11-04）：旧实现收的是「环自身的边长 size」，
+    调用方传 `pad * 2 + content`，于是
+      1) 环心被算到 39.75，而窗口中心是 37 —— 偏了 2.75px；
+      2) 环半径 38.6px > 窗口半宽 37px —— 右侧和下侧被窗边直接裁掉，
+         桌面球上看到的就是「进度环下方和右侧缺一块」。
+    现在改成显式传圆心和半径，半径的合法性由调用方（pet.py）保证：
+    `radius + width / 2 <= 窗口半宽`，即整圈画笔都落在窗口内。
     """
-    margin = pad + width / 2.0
-    ring = QRectF(margin, margin, size - margin * 2, size - margin * 2)
+    ring = QRectF(cx - radius, cy - radius, radius * 2.0, radius * 2.0)
     p.save()
     p.setBrush(Qt.BrushStyle.NoBrush)
     # 轨道：淡淡的灰蓝，保证在浅色桌面上也看得见
