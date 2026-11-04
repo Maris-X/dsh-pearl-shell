@@ -1,9 +1,9 @@
-# Swap desktop-pet dist directory (ASCII-only script body).
-# The exe name is Chinese, so it is built by codepoints to avoid any
-# encoding problem when PowerShell reads this file.
+# Swap desktop-pet dist directory (ASCII-ONLY file: no Chinese anywhere).
+# The exe/folder name is Chinese, so it is built from codepoints to avoid
+# any encoding problem when PowerShell (GBK default) reads this file.
 $ErrorActionPreference = 'Stop'
 
-# U+9CB8 U+9C7C U+60AC U+6D6E U+7403  = the ball's folder/exe name
+# U+9CB8 U+9C7C U+60AC U+6D6E U+7403 = the ball's folder/exe name ("DSH" + those)
 $cn = 'DSH' + [string]::new([char[]]@(0x9CB8,0x9C7C,0x60AC,0x6D6E,0x7403))
 
 $dist   = 'E:\DSH\profiles\desktop\vendor\dsh-whale-ball\desktop-pet\dist'
@@ -11,10 +11,23 @@ $target = Join-Path $dist $cn
 $newDir = Join-Path 'E:\DSH_Chat\DSH_Common\whale-ball\desktop-pet\dist_new' $cn
 $stamp  = Get-Date -Format 'yyyyMMdd_HHmm'
 $oldName = $cn + '_old_' + $stamp
-$oldDir  = Join-Path $dist $oldName
 
-if (-not (Test-Path -LiteralPath $newDir)) { throw "new dir missing: $newDir" }
+if (-not (Test-Path -LiteralPath $newDir)) { throw ("new dir missing: " + $newDir) }
 
+# Back up the local config (ball x/y + per-machine settings) before swapping,
+# then restore it afterwards; otherwise the ball jumps back to the default corner.
+$cfgName = 'pet-config.json'
+$cfgBackup = Join-Path $env:TEMP ('pet-config-' + $stamp + '.json')
+$oldCfg = Join-Path $target $cfgName
+$hasCfg = $false
+if (Test-Path -LiteralPath $oldCfg) {
+    Copy-Item -LiteralPath $oldCfg -Destination $cfgBackup -Force
+    $hasCfg = $true
+    Write-Host ("backed up existing " + $cfgName)
+}
+
+# The host respawns the ball ~2s after it exits, so kill + rename must happen
+# inside that window; retry a few times.
 $ok = $false
 for ($i = 1; $i -le 20; $i++) {
     Get-Process | Where-Object { $_.Path -like '*dsh-whale-ball*' } |
@@ -35,4 +48,10 @@ if (-not $ok) { throw 'rename failed after 20 tries; nothing changed' }
 
 Move-Item -LiteralPath $newDir -Destination $target
 Write-Host ("new dir in place: " + $target)
+
+if ($hasCfg) {
+    Copy-Item -LiteralPath $cfgBackup -Destination (Join-Path $target $cfgName) -Force
+    Write-Host ("restored " + $cfgName + " (keeps ball position)")
+}
+
 Get-ChildItem -LiteralPath $dist | ForEach-Object { Write-Host ("  entry: " + $_.Name) }

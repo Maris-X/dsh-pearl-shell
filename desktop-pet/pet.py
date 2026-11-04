@@ -44,6 +44,9 @@ from core import (
 from sound import SoundPlayer
 
 RING_WIDTH_RATIO = 0.045   # 进度环粗细 / 球尺寸
+FACE_RADIUS_RATIO = 0.30   # 白底方块圆角半径 / 边长
+SHIMMER_SPEED = 0.42       # 流光扫一圈所需秒数的倒数（数值越大越快）
+RING_GAP_RATIO = 0.026     # 描边环与白底的间距 / 球尺寸
 
 # 重启时传给新进程的参数：让它知道「别因为互斥量已被占用就退出，等一会儿再接管」。
 RESTART_FLAG = "--restart"
@@ -163,6 +166,8 @@ class WhaleBall(QWidget):
         self._lamp_cur: tuple[float, float, float] = (float(start[0]), float(start[1]), float(start[2]))
         self._lamp_target = start
         self._lamp_phase = 0.0
+        # 进度环流光的行进相位（0..1 循环），30fps 每帧推进，独立于灯
+        self._shimmer_phase = 0.0
         self._last_state = ""
 
         # 拖动
@@ -308,9 +313,9 @@ class WhaleBall(QWidget):
     def _size(self) -> int:
         return int(self.cfg.ball_size or 50)
 
-    def _accent_color(self, state: str) -> QColor:
-        rgb, _ = LAMP_RULES.get(state, LAMP_RULES["DISCONNECTED"])
-        return QColor(rgb[0], rgb[1], rgb[2], 235)
+    # 注：旧的 _accent_color() 已于 2026-11-04 移除。
+    # 现在描边环、光晕、指示灯统一用「灯的当前插值色 + 当前亮度」，
+    # 三处同源，才不会出现「灯闪了但环不闪」的割裂感。
 
     # ── 位置 ──
     def _restore_position(self) -> None:
@@ -371,6 +376,9 @@ class WhaleBall(QWidget):
             self._lamp_phase = (self._lamp_phase + 33.0 / period) % 1.0
         else:
             self._lamp_phase = (self._lamp_phase + 0.05) % 1.0
+
+        # 流光相位：约 1/SHIMMER_SPEED 秒走完一轮（33ms 一帧）
+        self._shimmer_phase = (self._shimmer_phase + 33.0 / 1000.0 * SHIMMER_SPEED) % 1.0
 
         self._sync_remote_config()
         self._handle_sound()
@@ -476,46 +484,58 @@ class WhaleBall(QWidget):
 
         state = self.client.state if self.cfg.enabled else "IDLE"
         content = float(self._size)          # 白底方块边长
-        # ⚠️ BUG-007（2026-11-04）：旧写法
-        #     total = content + shadow_pad*2;  pad = shadow_pad + ring_w + 0.5
-        #   ① pad 只加在左上，白底在窗口里偏右下 2.75px；
-        #   ② 环是按「边长」画的，环心跟着偏，半径 38.6px 又大于窗口半宽 37px
-        #      → 右侧和下侧被窗边裁掉，桌面球上就是「进度环下方、右侧缺一块」。
-        # 现在：白底严格居中于窗口，环以同一个圆心画，半径再夹一次到窗口内。
+        # ⚠️ BUG-007（2026-11-04）：旧写法 pad = shadow_pad + ring_w + 0.5 只加在左上，
+        # 白底在窗口里偏右下 2.75px；再加上环是按「边长」而不是「圆心+半径」画的，
+        # 环心偏 2.75px、半径 38.6px 又大于窗口半宽 37px，右侧和下侧被窗边裁掉。
+        # 现在：白底严格居中于窗口，所有描边都以同一个矩形为基准算。
         total = float(self.width())
         pad = (total - content) / 2.0
-        cx = cy = total / 2.0
+        face_radius = content * FACE_RADIUS_RATIO
 
         ring_w = max(1.6, content * RING_WIDTH_RATIO)
-        # 环要圈住白底方块的四个角，所以半径至少是「半对角线 + 间距」
-        ring_gap = max(2.0, content * 0.040)
-        ring_r = content / 2.0 * math.sqrt(2.0) + ring_gap
-        # 夹一次：保证整圈（含画笔宽度）都落在窗口内，任何尺寸都不会再被裁
-        max_r = total / 2.0 - ring_w / 2.0 - 2.0
-        if max_r > 0:
-            ring_r = min(ring_r, max_r)
+        # 描边环与白底之间的间距（描边在方块外侧），随尺寸微调
+        ring_gap = max(1.5, content * 0.026)
 
-        # 进度环（圈住白色方块，圆心与白底同心）
+        # 灯的颜色/亮度先算好：光晕、描边环、指示灯三处共用同一份「状态色 + 亮度」，
+        # 这样灯变色或闪烁时，光晕和进度环会同步跟着变（2026-11-04 主人要求）。
+        lamp_alpha = self._lamp_alpha(state)
+        lamp_rgb = (int(self._lamp_cur[0]), int(self._lamp_cur[1]), int(self._lamp_cur[2]))
+        accent = QColor(lamp_rgb[0], lamp_rgb[1], lamp_rgb[2])
+
+        # ── 1) 状态色光晕：中心实、往外渐隐到 100% 透明 ──
+        # 半径取到窗口边界，alpha 在边界前已降到 0，不会被窗口切出硬边。
+        art.draw_glow(p, accent, lamp_alpha, total / 2.0, total / 2.0, total / 2.0)
+
+        # ── 2) 白底圆角方块（不再画灰色投影）──
+        face = content
+        art.draw_face(p, pad, pad, face, radius_ratio=FACE_RADIUS_RATIO, shadow=False)
+        # 鲸鱼整体略微下移（主人要求「整体往下移一点」）
+        art.draw_whale(p, pad + face / 2.0, pad + face / 2.0 + face * 0.045, face, scale=1.0)
+
+        # ── 3) 描边式进度环：贴着方块外沿，未完成淡、完成深、带流光 ──
         prog = self.client.progress if self.cfg.show_progress else None
         if prog:
             done, total_n = prog
             ratio = (done / total_n) if total_n else 0.0
-            art.draw_ring(p, ratio, self._accent_color(state), cx, cy, ring_r, ring_w)
+            art.draw_outline_ring(
+                p,
+                ratio,
+                accent,
+                pad - ring_gap - ring_w / 2.0,
+                pad - ring_gap - ring_w / 2.0,
+                content + (ring_gap + ring_w / 2.0) * 2.0,
+                face_radius + ring_gap + ring_w / 2.0,
+                ring_w,
+                shimmer_phase=self._shimmer_phase,
+            )
 
-        # 白底圆角方块 + 深蓝鲸鱼（含多层灰色渐变投影）
-        face = content
-        art.draw_face(p, pad, pad, face, radius_ratio=0.30)
-        # 鲸鱼整体略微下移（主人要求「整体往下移一点」）
-        art.draw_whale(p, pad + face / 2.0, pad + face / 2.0 + face * 0.045, face, scale=1.0)
-
-        # 指示灯：白底左上角，**再往内收**，不贴边
+        # ── 4) 指示灯：白底左上角，**再往内收**，不贴边 ──
         if self.cfg.show_lamp:
-            alpha = self._lamp_alpha(state)
-            r, g, b = (int(c) for c in self._lamp_cur)
+            r, g, b = lamp_rgb
             d = max(2.6, face * 0.11)
             # 边距 = 灯外径 × 2.0，明显离开圆角边框
             margin = d * 2.0
-            art.draw_lamp(p, QColor(r, g, b), alpha, pad + margin, pad + margin, d)
+            art.draw_lamp(p, QColor(r, g, b), lamp_alpha, pad + margin, pad + margin, d)
 
         # 进度数字（方块内底部小字）
         if prog:
@@ -534,21 +554,24 @@ class WhaleBall(QWidget):
     def _shadow_pad(self) -> float:
         """白底到窗口边的留白（像素）。
 
-        三个约束取最大值：
-        1. 投影外扩：最外层阴影外扩 20%，留 24% 保证不会被窗口裁掉；
-        2. 保底 12px；
-        3. **进度环**：环要圈住白底四个角，半径至少是「半对角线 + 间距」，
-           再算上环的画笔宽度——旧版没算这一项，环直接被窗边切掉
-           （BUG-007，2026-11-04）。
+        **均匀留白**（四边相等），白底严格居中：光晕 / 描边环 / 指示灯
+        都以中心为基准对称展开，不会再出现 BUG-007 那种偏移。
+
+        留白要同时装下三样东西（沿「方块四角」那条对角线方向最吃紧）：
+        1. **描边环**：画在方块外侧，外沿 = 方块半对角线 + 间距 + 线宽；
+        2. **状态色光晕**：光晕只有方块外侧那一圈看得见，得留出可见带宽，
+           否则光晕全被白底盖住、只剩 1~2px 边；
+        3. 保底 12px，小尺寸别把球憋死。
         """
         size = float(self._size)
         ring_w = max(1.6, size * RING_WIDTH_RATIO)
-        ring_gap = max(2.0, size * 0.040)
-        # 环外沿相对白底中心需要的半径 + 画笔半宽 + 3px 安全余量。
-        # 3px 是留给人像素取整的：窗口边长要取整，取整会「少给」半像素，
-        # 安全余量太小的话某些尺寸下环还是会被压缩一点点。
-        ring_need = size / 2.0 * math.sqrt(2.0) + ring_gap + ring_w / 2.0 + 3.0 - size / 2.0
-        return max(12.0, size * 0.24, ring_need)
+        ring_gap = max(2.0, size * RING_GAP_RATIO)
+        # 方块半对角线比「边长的一半」多出的量
+        diag_extra = size * (math.sqrt(2.0) - 1.0) / 2.0
+        need_ring = diag_extra + ring_gap + ring_w + 2.0
+        # 光晕在方块外侧的可见带宽
+        glow_band = max(7.0, size * 0.20)
+        return max(12.0, need_ring + glow_band)
 
     # ── 跟随：球一动，面板/气泡跟着走 ──
     def moveEvent(self, ev) -> None:
