@@ -34,6 +34,18 @@ import shell
 from core import LAMP_RULES, STATE_LABEL
 
 
+def _anim_dir() -> str:
+    """动画素材目录：打包态在 exe 同级 anim/，源码态在脚本同级 anim/。"""
+    import os
+    import sys
+
+    if getattr(sys, "frozen", False):
+        base = os.path.dirname(os.path.abspath(sys.executable))
+    else:
+        base = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(base, "anim")
+
+
 class ShellPreview(QWidget):
     """自绘的状态预览小球（和桌面球同一套绘制 + 动画推进）。"""
 
@@ -55,6 +67,16 @@ class ShellPreview(QWidget):
         self._shimmer_phase = 0.0
         self._open_ratio = 0.0
         self._last_active_at = time.monotonic()
+
+        # 预览也用同一套素材动画，保证「所见即所得」
+        try:
+            from shell_anim import ShellAnimator
+
+            self._shell_anim: ShellAnimator | None = ShellAnimator(_anim_dir())
+            if not self._shell_anim.ready:
+                self._shell_anim = None
+        except Exception:
+            self._shell_anim = None
 
         self.setMinimumSize(self._size + 40, self._size + 40)
 
@@ -151,7 +173,13 @@ class ShellPreview(QWidget):
             art.draw_glow(p, accent, alpha, cx, cy, total / 2.0)
 
         shell.draw_ball_face(p, cx, cy, ball_r)
-        shell.draw_shell(p, cx, cy, ball_r, self._open_ratio, accent, alpha)
+        # 与桌面球同一套素材动画（没素材时退回代码绘制版）
+        if self._shell_anim is not None and self._shell_anim.ready:
+            self._shell_anim.set_glow(accent, alpha)
+            self._shell_anim.set_open(self._open_ratio)
+            self._shell_anim.draw(p, cx, cy, content * 0.94)
+        else:
+            shell.draw_shell(p, cx, cy, ball_r, self._open_ratio, accent, alpha)
 
         if self._show_progress and self._progress:
             done, total_n = self._progress

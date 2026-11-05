@@ -32,6 +32,7 @@ from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon, QWidget
 
 import art
 import shell
+from shell_anim import ShellAnimator
 from bubble import Bubble
 from core import (
     DEFAULT_PORT,
@@ -68,6 +69,17 @@ RESTART_FLAG = "--restart"
 # 新进程等旧进程释放互斥量的最长时长 / 重试间隔（秒）。
 RESTART_WAIT_SECONDS = 8.0
 RESTART_POLL_INTERVAL = 0.15
+
+
+def _anim_dir() -> str:
+    """动画素材目录：打包态在 exe 同级 anim/，源码态在脚本同级 anim/。"""
+    import os
+
+    if getattr(sys, "frozen", False):
+        base = os.path.dirname(os.path.abspath(sys.executable))
+    else:
+        base = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(base, "anim")
 
 
 def _log_exc(where: str, exc: BaseException) -> None:
@@ -189,6 +201,17 @@ class WhaleBall(QWidget):
         # 最近一次「有任务」的时间戳（秒）；用于完成 10 分钟后自动合上
         self._last_active_at = time.monotonic()
         self._last_state = ""
+
+        # 珍珠蚌动画（素材驱动）：素材放 exe 同级的 anim/ 目录。
+        # 找不到素材时 _shell_anim 为 None，paintEvent 里会退回代码绘制版本。
+        try:
+            self._shell_anim: ShellAnimator | None = ShellAnimator(_anim_dir())
+            if not self._shell_anim.ready:
+                _log_exc("anim not ready", RuntimeError(f"素材不完整: {_anim_dir()}"))
+                self._shell_anim = None
+        except Exception as e:
+            _log_exc("anim load failed", e)
+            self._shell_anim = None
 
         # 拖动
         self._dragging = False
@@ -323,7 +346,7 @@ class WhaleBall(QWidget):
     # ── 尺寸 ──
     def _apply_size(self) -> None:
         """窗口边长 = 白底边长 + 投影预留 ×2。"""
-        size = int(self.cfg.ball_size or 64)
+        size = int(self.cfg.ball_size or 96)
         size = max(28, min(256, size))
         self.cfg.ball_size = size
         total = int(round(size + self._shadow_pad() * 2))
@@ -331,7 +354,7 @@ class WhaleBall(QWidget):
 
     @property
     def _size(self) -> int:
-        return int(self.cfg.ball_size or 64)
+        return int(self.cfg.ball_size or 96)
 
     # 注：旧的 _accent_color() 已于 2026-11-04 移除。
     # 现在描边环、光晕、指示灯统一用「灯的当前插值色 + 当前亮度」，
@@ -566,8 +589,17 @@ class WhaleBall(QWidget):
         # ── 2) 圆形球体白底 ──
         shell.draw_ball_face(p, cx, cy, ball_r)
 
-        # ── 3) 珍珠蚌：合上 / 打开随状态过渡（含流畅开合动画）──
-        shell.draw_shell(p, cx, cy, ball_r, self._open_ratio, accent, lamp_alpha)
+        # ── 3) 珍珠蚌：素材驱动的分层动画 ──
+        # 素材在 anim/ 目录（plot 图 + meta.json），换素材不用改代码。
+        if self._shell_anim is not None and self._shell_anim.ready:
+            self._shell_anim.set_glow(accent, lamp_alpha)
+            self._shell_anim.set_open(self._open_ratio)
+            # 像素画按「格子整数倍」缩放最清晰：先算出可用边长，再对齐到格
+            art_size = content * 0.94
+            self._shell_anim.draw(p, cx, cy, art_size)
+        else:
+            # 素材缺失时退回代码绘制的贝壳（保证还能看，不至于空白）
+            shell.draw_shell(p, cx, cy, ball_r, self._open_ratio, accent, lamp_alpha)
 
         # ── 4) 圆弧式进度环：贴球体圆周，未完成淡、完成深、带流光 ──
         prog = self.client.progress if self.cfg.show_progress else None
