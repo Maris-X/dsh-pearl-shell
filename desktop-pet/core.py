@@ -72,7 +72,7 @@ class PetConfig:
     show_progress: bool = True
     show_bubble: bool = True
     bubble_ttl_ms: int = 4000
-    ball_size: int = 75   # 2026-11-05 像素贝壳默认尺寸：75px，兼顾细节与桌面占用
+    ball_size: int = 96   # 2026-11-05 主人要求默认调大（原 50 偏小，看不清珍珠蚌细节）
     position: str = "right-bottom"  # 四角之一
     port: int = DEFAULT_PORT
     x: int | None = None  # 自由坐标（优先于 position）

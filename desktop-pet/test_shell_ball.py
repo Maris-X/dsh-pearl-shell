@@ -103,26 +103,20 @@ def opaque_margin(img: QImage) -> int:
     return min(x0, y0, w - 1 - x1, h - 1 - y1)
 
 
-def pearl_mean(img: QImage, size: int) -> tuple[int, int, int]:
-    """珍珠中心区域的平均色（珍珠本体已是新的状态指示灯）。"""
+def glow_mean(img: QImage) -> tuple[int, int, int]:
+    """低 alpha 彩色像素的平均色（球外光晕）。"""
     w, h = img.width(), img.height()
-    cx, cy = w / 2.0, h / 2.0
-    rad = size * 0.10
-    best = (0, 0, 0)
-    best_sat = 0
-    for y in range(max(0, int(cy - rad)), min(h, int(cy + rad) + 1)):
-        for x in range(max(0, int(cx - rad)), min(w, int(cx + rad) + 1)):
-            if (x - cx) ** 2 + (y - cy) ** 2 > rad * rad:
-                continue
+    sr = sg = sb = n = 0
+    for y in range(h):
+        for x in range(w):
             c = img.pixelColor(x, y)
-            if c.alpha() < 200:
-                continue
-            # 取珍珠中心区域里饱和度最高的像素，避开周围紫壳的干扰。
-            sat = max(c.red(), c.green(), c.blue()) - min(c.red(), c.green(), c.blue())
-            if sat > best_sat:
-                best_sat = sat
-                best = (c.red(), c.green(), c.blue())
-    return best
+            a = c.alpha()
+            if 6 <= a < 70:
+                sr += c.red()
+                sg += c.green()
+                sb += c.blue()
+                n += 1
+    return (sr // n, sg // n, sb // n) if n else (0, 0, 0)
 
 
 def main() -> int:
@@ -143,24 +137,17 @@ def main() -> int:
             fails.append(f"{size}: 不透明像素贴边 m={m}")
 
         bx0, by0, bx1, by1 = shell_bounds(img)
-        ok_inside = False
+        ok_inside = True
         if bx1 >= 0:
-            # 逐个贝壳像素判断到圆心的距离。不能用包围盒四角：
-            # 立式贝壳顶端和底端天然会超出 bbox 角，但轮廓仍在圆内。
+            # 贝壳包围盒的四个角都必须在圆内（留 2px 容差给描边）
             import math as _m
 
-            worst = 0.0
-            for yy in range(by0, by1 + 1):
-                for xx in range(bx0, bx1 + 1):
-                    c = img.pixelColor(xx, yy)
-                    if c.alpha() < 120:
-                        continue
-                    r, g, b = c.red(), c.green(), c.blue()
-                    if b > g + 25 and r > g + 10:
-                        worst = max(worst, _m.hypot(xx - cx, yy - cy))
-            ok_inside = worst <= ball_r + 2
+            for px, py in ((bx0, by0), (bx1, by0), (bx0, by1), (bx1, by1)):
+                if _m.hypot(px - cx, py - cy) > ball_r + 2:
+                    ok_inside = False
         else:
             fails.append(f"{size}: 找不到贝壳像素")
+            ok_inside = False
 
         status = "OK" if (ok_clip and ok_inside) else "FAIL"
         if status == "FAIL":
@@ -241,12 +228,12 @@ def main() -> int:
     if not ok_no_refresh:
         fails.append("SUCCESS 在刷新活跃时间，10 分钟规则会失效")
 
-    print("── 4) 状态色联动（珍珠本体）──")
+    print("── 4) 状态色联动（球外光晕）──")
     seen = {}
     for state in ("WORKING", "SUCCESS", "WAITING", "ERROR"):
         img = render(make_ball(50, state=state))
-        seen[state] = pearl_mean(img, 50)
-        print(f"  {state:<10} 珍珠均值 RGB={seen[state]}")
+        seen[state] = glow_mean(img)
+        print(f"  {state:<10} 光晕均值 RGB={seen[state]}")
     checks = {
         "WORKING(蓝)": seen["WORKING"][2] > seen["WORKING"][0],
         "SUCCESS(绿)": seen["SUCCESS"][1] > seen["SUCCESS"][0] and seen["SUCCESS"][1] > seen["SUCCESS"][2],

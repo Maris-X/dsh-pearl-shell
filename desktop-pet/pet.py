@@ -346,7 +346,7 @@ class WhaleBall(QWidget):
     # ── 尺寸 ──
     def _apply_size(self) -> None:
         """窗口边长 = 白底边长 + 投影预留 ×2。"""
-        size = int(self.cfg.ball_size or 75)
+        size = int(self.cfg.ball_size or 96)
         size = max(28, min(256, size))
         self.cfg.ball_size = size
         total = int(round(size + self._shadow_pad() * 2))
@@ -354,7 +354,7 @@ class WhaleBall(QWidget):
 
     @property
     def _size(self) -> int:
-        return int(self.cfg.ball_size or 75)
+        return int(self.cfg.ball_size or 96)
 
     # 注：旧的 _accent_color() 已于 2026-11-04 移除。
     # 现在描边环、光晕、指示灯统一用「灯的当前插值色 + 当前亮度」，
@@ -574,25 +574,28 @@ class WhaleBall(QWidget):
         ring_w = max(1.6, content * RING_WIDTH_RATIO)
         ring_gap = max(1.5, content * 0.026)
 
-        # 状态色 + 亮度一次算好：珍珠本体和进度环共用同一份。
-        # 主人要求珍珠就是新的状态灯，不再附加一圈珍珠辉光。
+        # 状态色 + 亮度一次算好：光晕、珍珠、进度环三处共用同一份，
+        # 这样珍珠变色/闪烁时，光晕和进度环会同步跟着变。
         lamp_alpha = self._lamp_alpha(state)
         lamp_rgb = (int(self._lamp_cur[0]), int(self._lamp_cur[1]), int(self._lamp_cur[2]))
         accent = QColor(lamp_rgb[0], lamp_rgb[1], lamp_rgb[2])
 
-        # ── 1) 圆形球体白底：不画任何额外状态光晕 ──
+        # ── 1) 状态色光晕：中心实、往外渐隐到 100% 透明 ──
+        # 半径取到窗口边界，alpha 在边界前已降到 0，不会被窗口切出硬边。
+        # 「显示状态光晕」开关关掉时这层不画，但珍珠该亮还是亮（状态还得看得出来）。
+        if self.cfg.show_lamp:
+            art.draw_glow(p, accent, lamp_alpha, cx, cy, total / 2.0)
+
+        # ── 2) 圆形球体白底 ──
         shell.draw_ball_face(p, cx, cy, ball_r)
 
         # ── 3) 珍珠蚌：素材驱动的分层动画 ──
         # 素材在 anim/ 目录（plot 图 + meta.json），换素材不用改代码。
         if self._shell_anim is not None and self._shell_anim.ready:
-            # 「珍珠显示状态颜色」关掉时给回白珍珠，开关才有实际作用。
-            pearl_color = accent if self.cfg.show_lamp else QColor(255, 255, 255)
-            pearl_alpha = lamp_alpha if self.cfg.show_lamp else 1.0
-            self._shell_anim.set_glow(pearl_color, pearl_alpha)
+            self._shell_anim.set_glow(accent, lamp_alpha)
             self._shell_anim.set_open(self._open_ratio)
             # 像素画按「格子整数倍」缩放最清晰：先算出可用边长，再对齐到格
-            art_size = content * 0.80
+            art_size = content * 0.94
             self._shell_anim.draw(p, cx, cy, art_size)
         else:
             # 素材缺失时退回代码绘制的贝壳（保证还能看，不至于空白）
@@ -794,8 +797,10 @@ class WhaleBall(QWidget):
         settings_act = menu.addAction("设置…")
 
         # ── 开关区 ──
-        # 2026-11-05：珍珠就是状态指示灯，配置键仍沿用 show_lamp（向后兼容）。
-        lamp_act = menu.addAction("珍珠显示状态颜色")
+        # 注：2026-11-05 起球体改成珍珠蚌，左上角那颗指示灯已经去掉，
+        # 原来的「显示状态指示灯」实际控制的是**球外那圈状态色光晕**，
+        # 所以菜单文案跟着改准，配置键仍沿用 show_lamp（保持向后兼容）。
+        lamp_act = menu.addAction("显示状态光晕")
         lamp_act.setCheckable(True)
         lamp_act.setChecked(bool(self.cfg.show_lamp))
         prog_act = menu.addAction("显示进度环")

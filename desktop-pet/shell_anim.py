@@ -30,7 +30,7 @@ import os
 from dataclasses import dataclass
 
 from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QColor, QImage, QPainter
+from PySide6.QtGui import QBrush, QColor, QImage, QPainter, QRadialGradient
 
 
 def ease_in_out(t: float) -> float:
@@ -119,56 +119,9 @@ class ShellAnimator:
         return self._open
 
     def set_glow(self, color: QColor, alpha: float) -> None:
-        """设置珍珠本体的状态色 / 闪烁亮度。
-
-        方法名沿用历史接口（`set_glow`），但内部已不再画光晕：
-        现在直接在珍珠像素上重染状态色。桌面球和设置预览无需改调用。
-        """
+        """珍珠发光颜色 / 亮度（跟状态灯联动）。"""
         self._glow = QColor(color)
         self._glow_alpha = max(0.0, min(1.0, float(alpha)))
-
-    def _colored_pearl(self) -> QImage:
-        """重染珍珠本体，保留原图的明暗纹理、轮廓和高光。
-
-        透明度不乘闪烁系数，珍珠不会像灯坏了一样时隐时现；
-        闪烁改为状态色在亮度上呼吸。用 QPainter 的合成模式做重染，
-        全部在 Qt 的 C++ 侧完成，30fps 下不会逐像素卡顿。
-        """
-        if self._pearl is None:
-            return QImage()
-        alpha = self._glow_alpha
-        # 闪烁 = 亮度呼吸，不是往白色冲淡。色相始终保持状态色，
-        # 这样橙色/绿色在闪烁低谷也认得出，不会变成灰白珠子。
-        bright = 0.55 + 0.45 * alpha
-        tint = QColor(
-            min(255, round(self._glow.red() * bright)),
-            min(255, round(self._glow.green() * bright)),
-            min(255, round(self._glow.blue() * bright)),
-        )
-        base = self._pearl.image
-        img = QImage(base.size(), QImage.Format.Format_ARGB32_Premultiplied)
-        img.fill(Qt.GlobalColor.transparent)
-        p = QPainter(img)
-        p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, False)
-        p.drawImage(0, 0, base)
-        # 只在珍珠现有像素内铺状态色（SourceAtop 保留原 alpha）。
-        p.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceAtop)
-        p.fillRect(img.rect(), tint)
-        # 用乘法叠回原图明暗：亮部接近纯状态色，暗部自然加深。
-        p.setCompositionMode(QPainter.CompositionMode.CompositionMode_Multiply)
-        p.setOpacity(0.55)
-        p.drawImage(0, 0, base)
-        # 左上方一小块高光，仍然裁剪在珍珠轮廓内。
-        p.setOpacity(0.65)
-        p.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceAtop)
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor(255, 255, 255))
-        p.drawEllipse(
-            QRectF(base.width() * 0.17, base.height() * 0.14,
-                   base.width() * 0.40, base.height() * 0.32)
-        )
-        p.end()
-        return img
 
     # ── 绘制 ──
     def draw(self, p: QPainter, cx: float, cy: float, size: float) -> None:
@@ -225,39 +178,57 @@ class ShellAnimator:
             draw_layer(self._back)
             p.setOpacity(1.0)
 
-        # ③ 托盘：始终作为一整张图统一变换，不拆分、不裁切。
-        #    以托盘上边中点为铰链，纵向缩短模拟视线中的翻转；
-        #    横向和颜色不变，所有像素共用同一个变换，
-        #    所以不会出现两块壳各自乱动、接缝漏白的割裂感。
-        #    末端完整平放，绝不压成一条线。
+        # ③ 前瓣：绕后缘铰链向前翻转 0°→90°，纵向按 cos 压扁
+        #    ⚠️ 2026-11-05 踩坑：角度应该是「从平躺到合上」的补角。
+        #    e=0（合上）时前瓣是立着的、几乎看不见；
+        #    e=1（打开）时前瓣放平、完整露出托盘。
+        #    上一版写成 cos(90*e)，e=1 时压成 0.10，托盘直接消失。
         if self._tray is not None:
+            angle = 90.0 * (1.0 - e)                 # e=0 -> 90°(立), e=1 -> 0°(平)
+            squash = max(0.10, math.cos(math.radians(angle)))
             hinge_x = left + (self._tray.nx + self._tray.nw / 2.0) * canvas_size
-            hinge_y = top + self._tray.ny * canvas_size
-            squash = 0.30 + 0.70 * e
-            # 翻开到一半时托盘向前移动少许，模仿绕铰链转动；
-            # 位移施加给整张图，而不是某一块像素。
-            tilt = math.sin(math.pi * e) * size * 0.035
+            hinge_y = top + self._tray.ny * canvas_size      # 铰链在上边缘
+
             p.save()
-            p.translate(hinge_x, hinge_y + tilt)
+            p.translate(hinge_x, hinge_y)
             p.scale(1.0, squash)
             p.translate(-hinge_x, -hinge_y)
             draw_layer(self._tray)
             p.restore()
 
-        # ④ 珍珠：升起到托盘中央，并直接改变本体颜色与亮度。
+        # ④ 珍珠：从下方冒出、放大
+        #    rise 让珍珠「从壳缝里升上来」；额外再放大 1.15 倍，
+        #    因为素材里珍珠本身偏小，托在托盘上不够醒目（实测）。
         if self._pearl is not None:
             t = ease_out_back(e)
             ps = (0.35 + 0.65 * t) * 1.15
             rise_y = cy + (1.0 - t) * size * 0.12
-            colored = Layer(
-                self._colored_pearl(), self._pearl.nx, self._pearl.ny,
-                self._pearl.nw, self._pearl.nh,
-            )
+
             p.save()
             p.translate(cx, rise_y)
             p.scale(ps, ps)
             p.translate(-cx, -rise_y)
-            draw_layer(colored)
+            draw_layer(self._pearl)
             p.restore()
+
+            # 珍珠的状态色辉光（跟灯联动）
+            # ⚠️ 辉光只在珍珠【外圈】铺，中心必须让它透明，
+            # 否则蓝光会把白珍珠染成蓝球（2026-11-05 实测踩到）。
+            if self._glow_alpha > 0.02:
+                pr = size * 0.17 * ps
+                gcx = left + (self._pearl.nx + self._pearl.nw / 2.0) * canvas_size
+                gcy = top + (self._pearl.ny + self._pearl.nh / 2.0) * canvas_size
+                outer = pr * 2.1
+                grad = QRadialGradient(gcx, gcy, outer)
+                # 0~0.42 完全透明（珍珠本体区），之后才起光
+                grad.setColorAt(0.00, QColor(self._glow.red(), self._glow.green(), self._glow.blue(), 0))
+                grad.setColorAt(0.42, QColor(self._glow.red(), self._glow.green(), self._glow.blue(), 0))
+                for at, a in ((0.62, 0.26), (0.82, 0.10), (1.0, 0.0)):
+                    c = QColor(self._glow)
+                    c.setAlphaF(max(0.0, min(1.0, a * self._glow_alpha)))
+                    grad.setColorAt(at, c)
+                p.setPen(Qt.PenStyle.NoPen)
+                p.setBrush(QBrush(grad))
+                p.drawEllipse(QRectF(gcx - outer, gcy - outer, outer * 2, outer * 2))
 
         p.restore()
