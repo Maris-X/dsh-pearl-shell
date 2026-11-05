@@ -52,7 +52,7 @@ class ShellPreview(QWidget):
     # 预览里可选的模拟状态（顺序按「日常最常看到的」排）
     STATES = ("IDLE", "THINKING", "WORKING", "WAITING", "SUCCESS", "ERROR")
 
-    def __init__(self, ball_size: int = 96, parent: QWidget | None = None) -> None:
+    def __init__(self, ball_size: int = 75, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._size = max(64, int(ball_size))
         self._state = "IDLE"
@@ -169,15 +169,14 @@ class ShellPreview(QWidget):
         alpha = self._lamp_alpha()
         accent = QColor(int(self._lamp_cur[0]), int(self._lamp_cur[1]), int(self._lamp_cur[2]))
 
-        if self._show_glow:
-            art.draw_glow(p, accent, alpha, cx, cy, total / 2.0)
-
         shell.draw_ball_face(p, cx, cy, ball_r)
         # 与桌面球同一套素材动画（没素材时退回代码绘制版）
         if self._shell_anim is not None and self._shell_anim.ready:
-            self._shell_anim.set_glow(accent, alpha)
+            pearl_color = accent if self._show_glow else QColor(255, 255, 255)
+            pearl_alpha = alpha if self._show_glow else 1.0
+            self._shell_anim.set_glow(pearl_color, pearl_alpha)
             self._shell_anim.set_open(self._open_ratio)
-            self._shell_anim.draw(p, cx, cy, content * 0.94)
+            self._shell_anim.draw(p, cx, cy, content * 0.80)
         else:
             shell.draw_shell(p, cx, cy, ball_r, self._open_ratio, accent, alpha)
 
@@ -196,7 +195,7 @@ class ShellPreview(QWidget):
 class PreviewPanel(QWidget):
     """状态预览 + 控制按钮。"""
 
-    def __init__(self, ball_size: int = 96, parent: QWidget | None = None) -> None:
+    def __init__(self, ball_size: int = 75, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)

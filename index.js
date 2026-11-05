@@ -628,8 +628,8 @@ export const Config = z
 		webBallEnabled: v(z.boolean().default(true)).description("在 DSH 页面内显示悬浮球"),
 		// ── 桌面悬浮球（独立 exe，浮在所有窗口之上）──
 		petEnabled: v(z.boolean().default(true)).description("显示桌面悬浮球（独立小程序）"),
-		petSize: v(z.number().min(28).max(256).step(2).default(96)).description("桌面悬浮球大小（像素）"),
-		petShowLamp: v(z.boolean().default(true)).description("桌面球：显示状态光晕"),
+		petSize: v(z.number().min(28).max(256).step(1).default(75)).description("桌面悬浮球大小（像素）"),
+		petShowLamp: v(z.boolean().default(true)).description("桌面球：珍珠显示状态颜色"),
 		petShowProgress: v(z.boolean().default(true)).description("桌面球：显示进度环"),
 		petShowBubble: v(z.boolean().default(true)).description("桌面球：显示气泡提示"),
 		petSoundEnabled: v(z.boolean().default(true)).description("桌面球：播放状态提示音")
@@ -652,7 +652,7 @@ const defaults = Object.freeze({
 	position: "right-bottom",
 	webBallEnabled: true,
 	petEnabled: true,
-	petSize: 96,
+	petSize: 75,
 	petShowLamp: true,
 	petShowProgress: true,
 	petShowBubble: true,

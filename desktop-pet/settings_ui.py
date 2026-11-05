@@ -54,7 +54,7 @@ class SettingsDialog(QDialog):
         f1 = QFormLayout(gb_show)
         f1.setLabelAlignment(Qt.AlignmentFlag.AlignLeft)
 
-        self.cb_lamp = QCheckBox("显示状态光晕")
+        self.cb_lamp = QCheckBox("珍珠显示状态颜色（闪烁由状态决定）")
         self.cb_lamp.setChecked(bool(cfg.show_lamp))
         f1.addRow(self.cb_lamp)
 
@@ -70,7 +70,7 @@ class SettingsDialog(QDialog):
         self.sp_size.setRange(28, 256)
         self.sp_size.setSingleStep(2)
         self.sp_size.setSuffix(" px")
-        self.sp_size.setValue(int(cfg.ball_size or 96))
+        self.sp_size.setValue(int(cfg.ball_size or 75))
         f1.addRow("悬浮球大小", self.sp_size)
         # 拖动尺寸时预览跟着变，直观看到这个尺寸下贝壳的清晰度
         self.sp_size.valueChanged.connect(self._on_size_preview)
@@ -118,10 +118,10 @@ class SettingsDialog(QDialog):
         # 可以手动切状态、模拟进度、一键走完一轮任务看动画。
         gb_prev = QGroupBox("状态预览（模拟 harness 工作状态）")
         v_prev = QVBoxLayout(gb_prev)
-        self.preview = PreviewPanel(ball_size=max(96, int(cfg.ball_size or 96)))
+        self.preview = PreviewPanel(ball_size=max(75, int(cfg.ball_size or 75)))
         self.preview.view.set_show_glow(bool(cfg.show_lamp))
         self.preview.view.set_show_progress(bool(cfg.show_progress))
-        self.preview.view.set_ball_size(max(48, int(cfg.ball_size or 96)))
+        self.preview.view.set_ball_size(max(48, int(cfg.ball_size or 75)))
         v_prev.addWidget(self.preview)
         root.addWidget(gb_prev)
 
