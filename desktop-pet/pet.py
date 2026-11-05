@@ -17,7 +17,7 @@ import subprocess
 import sys
 import time
 
-from PySide6.QtCore import QPoint, QRectF, Qt, QTimer
+from PySide6.QtCore import QPoint, QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -25,11 +25,13 @@ from PySide6.QtGui import (
     QIcon,
     QMouseEvent,
     QPainter,
+    QPen,
     QPixmap,
 )
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon, QWidget
 
 import art
+import shell
 from bubble import Bubble
 from core import (
     DEFAULT_PORT,
@@ -44,9 +46,22 @@ from core import (
 from sound import SoundPlayer
 
 RING_WIDTH_RATIO = 0.045   # 进度环粗细 / 球尺寸
-FACE_RADIUS_RATIO = 0.30   # 白底方块圆角半径 / 边长
 SHIMMER_SPEED = 0.42       # 流光扫一圈所需秒数的倒数（数值越大越快）
-RING_GAP_RATIO = 0.026     # 描边环与白底的间距 / 球尺寸
+RING_GAP_RATIO = 0.026     # 进度环与球体的间距 / 球尺寸
+
+# ── 珍珠蚌开合（2026-11-05）────────────────────────────────────────────────
+# 空闲 = 合上；有任务 = 打开。开合走 0..1 的 open_ratio 并做缓动过渡，
+# 不做瞬切，这样状态跳变时贝壳是「缓缓张开 / 合上」而不是闪一下。
+#
+# ⚠️ 两组状态要分清楚，别混：
+#   SHELL_BUSY_STATES   —— 任务正在跑，**每一帧都刷新**活跃时间戳；
+#   SHELL_BUSY_STATES + SUCCESS/ERROR —— 都该张开，但终态**只在刚进入时**
+#                          记一次时间，否则「完成」会一直被当成活跃，
+#                          10 分钟自动合上的规则就永远不触发。
+SHELL_BUSY_STATES = frozenset({"THINKING", "WORKING", "WAITING"})
+SHELL_OPEN_STATES = frozenset({"THINKING", "WORKING", "WAITING", "ERROR", "SUCCESS", "QUIET"})
+SHELL_OPEN_STEP = 0.085      # 每帧（33ms）向目标值靠拢的比例，约 0.4s 走完
+SHELL_IDLE_CLOSE_MS = 10 * 60 * 1000   # 完成后 10 分钟无新任务 -> 回到空闲合上
 
 # 重启时传给新进程的参数：让它知道「别因为互斥量已被占用就退出，等一会儿再接管」。
 RESTART_FLAG = "--restart"
@@ -168,6 +183,11 @@ class WhaleBall(QWidget):
         self._lamp_phase = 0.0
         # 进度环流光的行进相位（0..1 循环），30fps 每帧推进，独立于灯
         self._shimmer_phase = 0.0
+        # 珍珠蚌开合度：0 = 合上（空闲），1 = 完全打开（有任务）
+        # 用浮点而非布尔，才能做出流畅的开合过渡动画
+        self._open_ratio = 0.0
+        # 最近一次「有任务」的时间戳（秒）；用于完成 10 分钟后自动合上
+        self._last_active_at = time.monotonic()
         self._last_state = ""
 
         # 拖动
@@ -380,14 +400,51 @@ class WhaleBall(QWidget):
         # 流光相位：约 1/SHIMMER_SPEED 秒走完一轮（33ms 一帧）
         self._shimmer_phase = (self._shimmer_phase + 33.0 / 1000.0 * SHIMMER_SPEED) % 1.0
 
+        self._advance_shell(state)
+
         self._sync_remote_config()
         self._handle_sound()
         self._refresh_panel_if_needed()
         self._last_state = state
         self.update()
 
+    def _advance_shell(self, state: str) -> None:
+        """推进珍珠蚌的开合度（每帧调一次）。
+
+        规则（2026-11-05 主人要求）：
+        - 正在做事（思考/执行/等人）→ 张开，珍珠露出来发光，并刷新活跃时间；
+        - 刚完成 / 刚出错（终态）→ 仍然张开给主人看到，但**不再刷新**活跃时间；
+        - **完成后 10 分钟内没有新任务** → 回到空闲的「合上」状态；
+        - 纯空闲 / 未连接且早就过了余温 → 合上。
+
+        开合不做瞬切：每帧向目标靠拢 SHELL_OPEN_STEP，
+        所以状态跳变时看到的是「缓缓张开 / 合上」，不是闪一下。
+        """
+        now = time.monotonic()
+
+        if state in SHELL_BUSY_STATES:
+            # 正在干活：刷新活跃时间，张开
+            self._last_active_at = now
+            want_open = 1.0
+        elif state in SHELL_OPEN_STATES:
+            # 终态（完成/出错/静息余温）：张开，但不刷新时间戳，
+            # 这样 10 分钟一到就会自动合上
+            want_open = 1.0
+        elif (now - self._last_active_at) * 1000.0 < SHELL_IDLE_CLOSE_MS:
+            # 空闲但余温未过：保持张开
+            want_open = 1.0
+        else:
+            # 冷掉超过 10 分钟：合上
+            want_open = 0.0
+
+        delta = want_open - self._open_ratio
+        if abs(delta) <= SHELL_OPEN_STEP:
+            self._open_ratio = want_open
+        else:
+            self._open_ratio += SHELL_OPEN_STEP if delta > 0 else -SHELL_OPEN_STEP
+        self._open_ratio = max(0.0, min(1.0, self._open_ratio))
+
     def _refresh_panel_if_needed(self) -> None:
-        """面板开着时，状态/标题/进度变了才重排内容。"""
         panel = getattr(self, "_panel", None)
         if panel is None or not panel.isVisible():
             return
@@ -483,93 +540,92 @@ class WhaleBall(QWidget):
         p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
 
         state = self.client.state if self.cfg.enabled else "IDLE"
-        content = float(self._size)          # 白底方块边长
-        # ⚠️ BUG-007（2026-11-04）：旧写法 pad = shadow_pad + ring_w + 0.5 只加在左上，
-        # 白底在窗口里偏右下 2.75px；再加上环是按「边长」而不是「圆心+半径」画的，
-        # 环心偏 2.75px、半径 38.6px 又大于窗口半宽 37px，右侧和下侧被窗边裁掉。
-        # 现在：白底严格居中于窗口，所有描边都以同一个矩形为基准算。
+        content = float(self._size)          # 球体直径
+        # 窗口 = 球体 + 四周均匀留白。球体与所有装饰严格同心，
+        # BUG-007 就是「留白只加在左上 + 从边长反推圆心」导致被裁的。
         total = float(self.width())
         pad = (total - content) / 2.0
-        face_radius = content * FACE_RADIUS_RATIO
+        cx = cy = total / 2.0
+        ball_r = content / 2.0
 
         ring_w = max(1.6, content * RING_WIDTH_RATIO)
-        # 描边环与白底之间的间距（描边在方块外侧），随尺寸微调
         ring_gap = max(1.5, content * 0.026)
 
-        # 灯的颜色/亮度先算好：光晕、描边环、指示灯三处共用同一份「状态色 + 亮度」，
-        # 这样灯变色或闪烁时，光晕和进度环会同步跟着变（2026-11-04 主人要求）。
+        # 状态色 + 亮度一次算好：光晕、珍珠、进度环三处共用同一份，
+        # 这样珍珠变色/闪烁时，光晕和进度环会同步跟着变。
         lamp_alpha = self._lamp_alpha(state)
         lamp_rgb = (int(self._lamp_cur[0]), int(self._lamp_cur[1]), int(self._lamp_cur[2]))
         accent = QColor(lamp_rgb[0], lamp_rgb[1], lamp_rgb[2])
 
         # ── 1) 状态色光晕：中心实、往外渐隐到 100% 透明 ──
         # 半径取到窗口边界，alpha 在边界前已降到 0，不会被窗口切出硬边。
-        art.draw_glow(p, accent, lamp_alpha, total / 2.0, total / 2.0, total / 2.0)
+        # 「显示状态光晕」开关关掉时这层不画，但珍珠该亮还是亮（状态还得看得出来）。
+        if self.cfg.show_lamp:
+            art.draw_glow(p, accent, lamp_alpha, cx, cy, total / 2.0)
 
-        # ── 2) 白底圆角方块（不再画灰色投影）──
-        face = content
-        art.draw_face(p, pad, pad, face, radius_ratio=FACE_RADIUS_RATIO, shadow=False)
-        # 鲸鱼整体略微下移（主人要求「整体往下移一点」）
-        art.draw_whale(p, pad + face / 2.0, pad + face / 2.0 + face * 0.045, face, scale=1.0)
+        # ── 2) 圆形球体白底 ──
+        shell.draw_ball_face(p, cx, cy, ball_r)
 
-        # ── 3) 描边式进度环：贴着方块外沿，未完成淡、完成深、带流光 ──
+        # ── 3) 珍珠蚌：合上 / 打开随状态过渡（含流畅开合动画）──
+        shell.draw_shell(p, cx, cy, ball_r, self._open_ratio, accent, lamp_alpha)
+
+        # ── 4) 圆弧式进度环：贴球体圆周，未完成淡、完成深、带流光 ──
         prog = self.client.progress if self.cfg.show_progress else None
         if prog:
             done, total_n = prog
             ratio = (done / total_n) if total_n else 0.0
-            art.draw_outline_ring(
-                p,
-                ratio,
-                accent,
-                pad - ring_gap - ring_w / 2.0,
-                pad - ring_gap - ring_w / 2.0,
-                content + (ring_gap + ring_w / 2.0) * 2.0,
-                face_radius + ring_gap + ring_w / 2.0,
-                ring_w,
+            arc_r = ball_r + ring_gap + ring_w / 2.0
+            art.draw_arc_ring(
+                p, ratio, accent, cx, cy, arc_r, ring_w,
                 shimmer_phase=self._shimmer_phase,
             )
 
-        # ── 4) 指示灯：白底左上角，**再往内收**，不贴边 ──
-        if self.cfg.show_lamp:
-            r, g, b = lamp_rgb
-            d = max(2.6, face * 0.11)
-            # 边距 = 灯外径 × 2.0，明显离开圆角边框
-            margin = d * 2.0
-            art.draw_lamp(p, QColor(r, g, b), lamp_alpha, pad + margin, pad + margin, d)
-
-        # 进度数字（方块内底部小字）
+        # 进度数字：圆形球体里没有「底部空档」了（会被蚌挡住），
+        # 改成右下角一个小圆徽标，压在半透明底上，看的清也不挡蚌。
         if prog:
             done, total_n = prog
-            p.setPen(QColor(0x2B, 0x3A, 0x52, 225))
+            badge_r = max(6.0, content * 0.15)
+            bx = cx + ball_r * 0.62
+            by = cy + ball_r * 0.62
+            p.save()
+            p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+            p.setPen(Qt.PenStyle.NoPen)
+            bg = QColor(0xFF, 0xFF, 0xFF, 232)
+            p.setBrush(bg)
+            p.drawEllipse(QPointF(bx, by), badge_r, badge_r)
+            p.setPen(QPen(QColor(0x8B, 0x63, 0xC4, 210), max(0.8, badge_r * 0.12)))
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            p.drawEllipse(QPointF(bx, by), badge_r, badge_r)
+
+            p.setPen(QColor(0x4A, 0x2E, 0x77, 240))
             f = QFont()
-            f.setPointSizeF(max(5.0, content * 0.115))
+            f.setPointSizeF(max(4.5, badge_r * 0.98))
             f.setBold(True)
             p.setFont(f)
             p.drawText(
-                QRectF(pad, pad + face * 0.74, face, face * 0.24),
-                Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter,
+                QRectF(bx - badge_r, by - badge_r, badge_r * 2, badge_r * 2),
+                Qt.AlignmentFlag.AlignCenter,
                 f"{done}/{total_n}",
             )
+            p.restore()
 
     def _shadow_pad(self) -> float:
         """白底到窗口边的留白（像素）。
 
-        **均匀留白**（四边相等），白底严格居中：光晕 / 描边环 / 指示灯
+        **均匀留白**（四边相等），球体严格居中：光晕 / 进度弧 / 蚌
         都以中心为基准对称展开，不会再出现 BUG-007 那种偏移。
 
-        留白要同时装下三样东西（沿「方块四角」那条对角线方向最吃紧）：
-        1. **描边环**：画在方块外侧，外沿 = 方块半对角线 + 间距 + 线宽；
-        2. **状态色光晕**：光晕只有方块外侧那一圈看得见，得留出可见带宽，
-           否则光晕全被白底盖住、只剩 1~2px 边；
+        圆形球体比原来的方块省空间（没有四角），留白只需装下：
+        1. **圆弧进度环**：球体外侧，半径 = 球半径 + 间距 + 线宽；
+        2. **状态色光晕**：球体外那一圈要留可见带宽，
+           否则光晕全被球体盖住、只剩 1~2px 边；
         3. 保底 12px，小尺寸别把球憋死。
         """
         size = float(self._size)
         ring_w = max(1.6, size * RING_WIDTH_RATIO)
         ring_gap = max(2.0, size * RING_GAP_RATIO)
-        # 方块半对角线比「边长的一半」多出的量
-        diag_extra = size * (math.sqrt(2.0) - 1.0) / 2.0
-        need_ring = diag_extra + ring_gap + ring_w + 2.0
-        # 光晕在方块外侧的可见带宽
+        need_ring = ring_gap + ring_w + 2.0
+        # 光晕在球体外侧的可见带宽
         glow_band = max(7.0, size * 0.20)
         return max(12.0, need_ring + glow_band)
 
@@ -708,8 +764,11 @@ class WhaleBall(QWidget):
 
         settings_act = menu.addAction("设置…")
 
-        # ── 开关区（之前菜单里有，重新加回来）──
-        lamp_act = menu.addAction("显示状态指示灯")
+        # ── 开关区 ──
+        # 注：2026-11-05 起球体改成珍珠蚌，左上角那颗指示灯已经去掉，
+        # 原来的「显示状态指示灯」实际控制的是**球外那圈状态色光晕**，
+        # 所以菜单文案跟着改准，配置键仍沿用 show_lamp（保持向后兼容）。
+        lamp_act = menu.addAction("显示状态光晕")
         lamp_act.setCheckable(True)
         lamp_act.setChecked(bool(self.cfg.show_lamp))
         prog_act = menu.addAction("显示进度环")
