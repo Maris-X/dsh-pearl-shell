@@ -15,7 +15,6 @@
 """
 from __future__ import annotations
 
-import math
 import time
 
 from PySide6.QtCore import QPointF, Qt, QTimer
@@ -31,7 +30,7 @@ from PySide6.QtWidgets import (
 
 import art
 import shell
-from core import LAMP_RULES, STATE_LABEL
+from core import LAMP_RULES, STATE_LABEL, ShellState
 
 
 def _anim_dir() -> str:
@@ -60,13 +59,8 @@ class ShellPreview(QWidget):
         self._show_progress = True
         self._show_glow = True
 
-        # 与桌面球一致的三份动画状态
-        start = LAMP_RULES["DISCONNECTED"][0]
-        self._lamp_cur = [float(start[0]), float(start[1]), float(start[2])]
-        self._lamp_phase = 0.0
-        self._shimmer_phase = 0.0
-        self._open_ratio = 0.0
-        self._last_active_at = time.monotonic()
+        # 与桌面球共用同一套动画状态机（core.ShellState）
+        self._shell = ShellState("DISCONNECTED")
 
         # 预览也用同一套素材动画，保证「所见即所得」
         try:
@@ -89,7 +83,8 @@ class ShellPreview(QWidget):
     def set_state(self, state: str) -> None:
         self._state = state if state in LAMP_RULES else "IDLE"
         if self._state in ("THINKING", "WORKING", "WAITING"):
-            self._last_active_at = time.monotonic()
+            # 让活跃时间重新计时（用同一个状态机，保持和真机一致）
+            self._shell._last_active_at = time.monotonic()
 
     def set_progress(self, progress: tuple[int, int] | None) -> None:
         self._progress = progress
@@ -107,52 +102,16 @@ class ShellPreview(QWidget):
 
     def rewind_idle(self) -> None:
         """把「最后活跃时间」往前拨 11 分钟，立刻看到 10 分钟自动合上的效果。"""
-        self._last_active_at = time.monotonic() - 11 * 60
+        self._shell.rewind_idle(11)
         self._state = "IDLE"
 
-    # ── 动画推进（与 pet.py 的 _tick / _advance_shell 同逻辑）──
+    # ── 动画推进（状态机与桌面球同源：core.ShellState）──
     def _tick(self) -> None:
-        state = self._state
-        rgb, period = LAMP_RULES.get(state, LAMP_RULES["DISCONNECTED"])
-
-        step = 0.22
-        for i in range(3):
-            self._lamp_cur[i] += (rgb[i] - self._lamp_cur[i]) * step
-
-        if period > 0:
-            self._lamp_phase = (self._lamp_phase + 33.0 / period) % 1.0
-        else:
-            self._lamp_phase = (self._lamp_phase + 0.05) % 1.0
-
-        self._shimmer_phase = (self._shimmer_phase + 33.0 / 1000.0 * 0.42) % 1.0
-
-        # 开合状态机（与 pet.py 一致）
-        now = time.monotonic()
-        if state in ("THINKING", "WORKING", "WAITING"):
-            self._last_active_at = now
-            want_open = 1.0
-        elif state in ("SUCCESS", "ERROR"):
-            want_open = 1.0
-        elif (now - self._last_active_at) * 1000.0 < 10 * 60 * 1000:
-            want_open = 1.0
-        else:
-            want_open = 0.0
-
-        delta = want_open - self._open_ratio
-        if abs(delta) <= 0.085:
-            self._open_ratio = want_open
-        else:
-            self._open_ratio += 0.085 if delta > 0 else -0.085
-        self._open_ratio = max(0.0, min(1.0, self._open_ratio))
-
+        self._shell.advance(self._state)
         self.update()
 
     def _lamp_alpha(self) -> float:
-        _rgb, period = LAMP_RULES.get(self._state, LAMP_RULES["DISCONNECTED"])
-        if period <= 0:
-            return 1.0
-        s = (math.sin(self._lamp_phase * 2.0 * math.pi - math.pi / 2.0) + 1.0) / 2.0
-        return 0.30 + 0.70 * s
+        return self._shell.alpha(self._state)
 
     # ── 绘制（与 pet.py 的 paintEvent 同顺序）──
     def paintEvent(self, _ev) -> None:
@@ -167,7 +126,7 @@ class ShellPreview(QWidget):
         ball_r = content / 2.0
 
         alpha = self._lamp_alpha()
-        accent = QColor(int(self._lamp_cur[0]), int(self._lamp_cur[1]), int(self._lamp_cur[2]))
+        accent = QColor(*self._shell.color)
 
         if self._show_glow:
             art.draw_glow(p, accent, alpha, cx, cy, total / 2.0)
@@ -178,10 +137,10 @@ class ShellPreview(QWidget):
             pearl_color = accent if self._show_glow else QColor(255, 255, 255)
             pearl_alpha = alpha if self._show_glow else 1.0
             self._shell_anim.set_glow(pearl_color, pearl_alpha)
-            self._shell_anim.set_open(self._open_ratio)
+            self._shell_anim.set_open(self._shell.open_ratio)
             self._shell_anim.draw(p, cx, cy, content)
         else:
-            shell.draw_shell(p, cx, cy, ball_r, self._open_ratio, accent, alpha)
+            shell.draw_shell(p, cx, cy, ball_r, self._shell.open_ratio, accent, alpha)
 
         if self._show_progress and self._progress:
             done, total_n = self._progress
@@ -191,7 +150,7 @@ class ShellPreview(QWidget):
             art.draw_arc_ring(
                 p, ratio, accent, cx, cy,
                 ball_r + ring_gap + ring_w / 2.0, ring_w,
-                shimmer_phase=self._shimmer_phase,
+                shimmer_phase=self._shell.shimmer_phase,
             )
 
 

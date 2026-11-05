@@ -11,7 +11,6 @@
 """
 from __future__ import annotations
 
-import math
 import os
 import subprocess
 import sys
@@ -37,32 +36,17 @@ from bubble import Bubble
 from core import (
     DEFAULT_PORT,
     LAMP_RULES,
+    RING_GAP_RATIO,
+    RING_WIDTH_RATIO,
     SOUND_FOR_STATE,
     STATE_LABEL,
     PetConfig,
+    ShellState,
     StateClient,
     app_dir,
     config_path,
 )
 from sound import SoundPlayer
-
-RING_WIDTH_RATIO = 0.045   # 进度环粗细 / 球尺寸
-SHIMMER_SPEED = 0.42       # 流光扫一圈所需秒数的倒数（数值越大越快）
-RING_GAP_RATIO = 0.026     # 进度环与球体的间距 / 球尺寸
-
-# ── 珍珠蚌开合（2026-11-05）────────────────────────────────────────────────
-# 空闲 = 合上；有任务 = 打开。开合走 0..1 的 open_ratio 并做缓动过渡，
-# 不做瞬切，这样状态跳变时贝壳是「缓缓张开 / 合上」而不是闪一下。
-#
-# ⚠️ 两组状态要分清楚，别混：
-#   SHELL_BUSY_STATES   —— 任务正在跑，**每一帧都刷新**活跃时间戳；
-#   SHELL_BUSY_STATES + SUCCESS/ERROR —— 都该张开，但终态**只在刚进入时**
-#                          记一次时间，否则「完成」会一直被当成活跃，
-#                          10 分钟自动合上的规则就永远不触发。
-SHELL_BUSY_STATES = frozenset({"THINKING", "WORKING", "WAITING"})
-SHELL_OPEN_STATES = frozenset({"THINKING", "WORKING", "WAITING", "ERROR", "SUCCESS", "QUIET"})
-SHELL_OPEN_STEP = 0.085      # 每帧（33ms）向目标值靠拢的比例，约 0.4s 走完
-SHELL_IDLE_CLOSE_MS = 10 * 60 * 1000   # 完成后 10 分钟无新任务 -> 回到空闲合上
 
 # 重启时传给新进程的参数：让它知道「别因为互斥量已被占用就退出，等一会儿再接管」。
 RESTART_FLAG = "--restart"
@@ -188,18 +172,9 @@ class WhaleBall(QWidget):
         self.setCursor(Qt.CursorShape.OpenHandCursor)
         self._apply_size()
 
-        # 灯：当前色与目标色分离，用于渐变
-        start = LAMP_RULES["DISCONNECTED"][0]
-        self._lamp_cur: tuple[float, float, float] = (float(start[0]), float(start[1]), float(start[2]))
-        self._lamp_target = start
-        self._lamp_phase = 0.0
-        # 进度环流光的行进相位（0..1 循环），30fps 每帧推进，独立于灯
-        self._shimmer_phase = 0.0
-        # 珍珠蚌开合度：0 = 合上（空闲），1 = 完全打开（有任务）
-        # 用浮点而非布尔，才能做出流畅的开合过渡动画
-        self._open_ratio = 0.0
-        # 最近一次「有任务」的时间戳（秒）；用于完成 10 分钟后自动合上
-        self._last_active_at = time.monotonic()
+        # 灯色插值、开合状态机、流光相位统一由 core.ShellState 管，
+        # 与设置页预览共用同一份逻辑（2026-11-05 抽离，避免两边行为漂移）。
+        self._shell = ShellState("DISCONNECTED")
         self._last_state = ""
 
         # 珍珠蚌动画（素材驱动）：素材放 exe 同级的 anim/ 目录。
@@ -404,68 +379,15 @@ class WhaleBall(QWidget):
     # ── 动画 ──
     def _tick(self) -> None:
         state = self.client.state if self.cfg.enabled else "IDLE"
-        rgb, period = LAMP_RULES.get(state, LAMP_RULES["DISCONNECTED"])
-
-        self._lamp_target = rgb
-        # 颜色插值：30fps、系数 0.22，约 0.25s 平滑到位（不跳变）
-        step = 0.22
-        self._lamp_cur = (
-            self._lamp_cur[0] + (rgb[0] - self._lamp_cur[0]) * step,
-            self._lamp_cur[1] + (rgb[1] - self._lamp_cur[1]) * step,
-            self._lamp_cur[2] + (rgb[2] - self._lamp_cur[2]) * step,
-        )
-
-        if period > 0:
-            self._lamp_phase = (self._lamp_phase + 33.0 / period) % 1.0
-        else:
-            self._lamp_phase = (self._lamp_phase + 0.05) % 1.0
-
-        # 流光相位：约 1/SHIMMER_SPEED 秒走完一轮（33ms 一帧）
-        self._shimmer_phase = (self._shimmer_phase + 33.0 / 1000.0 * SHIMMER_SPEED) % 1.0
-
-        self._advance_shell(state)
+        # 灯色插值 / 开合状态机 / 流光相位：全部交给 core.ShellState
+        # （与设置页预览共用同一份，改一处两边同步）。
+        self._shell.advance(state)
 
         self._sync_remote_config()
         self._handle_sound()
         self._refresh_panel_if_needed()
         self._last_state = state
         self.update()
-
-    def _advance_shell(self, state: str) -> None:
-        """推进珍珠蚌的开合度（每帧调一次）。
-
-        规则（2026-11-05 主人要求）：
-        - 正在做事（思考/执行/等人）→ 张开，珍珠露出来发光，并刷新活跃时间；
-        - 刚完成 / 刚出错（终态）→ 仍然张开给主人看到，但**不再刷新**活跃时间；
-        - **完成后 10 分钟内没有新任务** → 回到空闲的「合上」状态；
-        - 纯空闲 / 未连接且早就过了余温 → 合上。
-
-        开合不做瞬切：每帧向目标靠拢 SHELL_OPEN_STEP，
-        所以状态跳变时看到的是「缓缓张开 / 合上」，不是闪一下。
-        """
-        now = time.monotonic()
-
-        if state in SHELL_BUSY_STATES:
-            # 正在干活：刷新活跃时间，张开
-            self._last_active_at = now
-            want_open = 1.0
-        elif state in SHELL_OPEN_STATES:
-            # 终态（完成/出错/静息余温）：张开，但不刷新时间戳，
-            # 这样 10 分钟一到就会自动合上
-            want_open = 1.0
-        elif (now - self._last_active_at) * 1000.0 < SHELL_IDLE_CLOSE_MS:
-            # 空闲但余温未过：保持张开
-            want_open = 1.0
-        else:
-            # 冷掉超过 10 分钟：合上
-            want_open = 0.0
-
-        delta = want_open - self._open_ratio
-        if abs(delta) <= SHELL_OPEN_STEP:
-            self._open_ratio = want_open
-        else:
-            self._open_ratio += SHELL_OPEN_STEP if delta > 0 else -SHELL_OPEN_STEP
-        self._open_ratio = max(0.0, min(1.0, self._open_ratio))
 
     def _refresh_panel_if_needed(self) -> None:
         panel = getattr(self, "_panel", None)
@@ -551,11 +473,8 @@ class WhaleBall(QWidget):
             pass
 
     def _lamp_alpha(self, state: str) -> float:
-        _rgb, period = LAMP_RULES.get(state, LAMP_RULES["DISCONNECTED"])
-        if period <= 0:
-            return 1.0
-        s = (math.sin(self._lamp_phase * 2.0 * math.pi - math.pi / 2.0) + 1.0) / 2.0
-        return 0.30 + 0.70 * s
+        """闪烁亮度：直接问 ShellState，保证与预览同源。"""
+        return self._shell.alpha(state)
 
     # ── 绘制 ──
     def paintEvent(self, _ev) -> None:
@@ -577,7 +496,7 @@ class WhaleBall(QWidget):
         # 状态色 + 亮度一次算好：光晕、珍珠、进度环三处共用同一份，
         # 这样珍珠变色/闪烁时，光晕和进度环会同步跟着变。
         lamp_alpha = self._lamp_alpha(state)
-        lamp_rgb = (int(self._lamp_cur[0]), int(self._lamp_cur[1]), int(self._lamp_cur[2]))
+        lamp_rgb = self._shell.color
         accent = QColor(lamp_rgb[0], lamp_rgb[1], lamp_rgb[2])
 
         # ── 1) 状态色光晕：中心实、往外渐隐到 100% 透明 ──
@@ -597,11 +516,11 @@ class WhaleBall(QWidget):
             pearl_color = accent if self.cfg.show_lamp else QColor(255, 255, 255)
             pearl_alpha = lamp_alpha if self.cfg.show_lamp else 1.0
             self._shell_anim.set_glow(pearl_color, pearl_alpha)
-            self._shell_anim.set_open(self._open_ratio)
+            self._shell_anim.set_open(self._shell.open_ratio)
             self._shell_anim.draw(p, cx, cy, content)
         else:
             # 素材缺失时退回代码绘制的贝壳（保证还能看，不至于空白）
-            shell.draw_shell(p, cx, cy, ball_r, self._open_ratio, accent, lamp_alpha)
+            shell.draw_shell(p, cx, cy, ball_r, self._shell.open_ratio, accent, lamp_alpha)
 
         # ── 4) 圆弧式进度环：贴球体圆周，未完成淡、完成深、带流光 ──
         prog = self.client.progress if self.cfg.show_progress else None
@@ -611,7 +530,7 @@ class WhaleBall(QWidget):
             arc_r = ball_r + ring_gap + ring_w / 2.0
             art.draw_arc_ring(
                 p, ratio, accent, cx, cy, arc_r, ring_w,
-                shimmer_phase=self._shimmer_phase,
+                shimmer_phase=self._shell.shimmer_phase,
             )
 
         # 进度数字徽标已于 2026-11-05 按主人要求移除：

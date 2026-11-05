@@ -34,3 +34,15 @@ wb.log
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# ── 设计与预览临时产物（只给主人看，不入库）──────────────────────────
+_design/
+desktop-pet/_preview_*.png
+desktop-pet/_preview_*.gif
+desktop-pet/_proto_*.png
+desktop-pet/_seq_*.png
+desktop-pet/_check_*.png
+desktop-pet/_runtime_*.png
+desktop-pet/_build*.log
+_live_*.png
+_screen*.png

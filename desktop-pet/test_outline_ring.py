@@ -52,8 +52,8 @@ def render(size: int, progress, state: str = "WORKING", phase: float = 0.0) -> Q
     ball = pet.WhaleBall(cfg, FakeClient(progress, state))
     ball._anim.stop()
     rgb, _ = core.LAMP_RULES[state]
-    ball._lamp_cur = tuple(float(v) for v in rgb)
-    ball._shimmer_phase = phase
+    ball._shell._lamp_cur = [float(v) for v in rgb]
+    ball._shell._shimmer_phase = phase
 
     w, h = ball.width(), ball.height()
     img = QImage(w, h, QImage.Format.Format_ARGB32)

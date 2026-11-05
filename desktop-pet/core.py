@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import subprocess
 import sys
@@ -57,6 +58,106 @@ SOUND_FOR_STATE = {
 
 DEFAULT_PORT = 2584
 POLL_INTERVAL = 0.6  # 秒
+
+# ── 渲染动画常量（桌面球与设置页预览共用，改一处两边同步）──────────────
+FRAME_INTERVAL_MS = 33        # 30fps
+LAMP_INTERPOLATION = 0.22     # 灯色每帧向目标色靠拢的比例
+RING_WIDTH_RATIO = 0.045      # 进度环粗细 / 球尺寸
+RING_GAP_RATIO = 0.026        # 进度环与球体的间距 / 球尺寸
+SHIMMER_SPEED = 0.42          # 流光扫一圈所需秒数的倒数
+
+# 珍珠蚌开合：哪些状态算「正在干活」/「该张开」
+SHELL_BUSY_STATES = frozenset({"THINKING", "WORKING", "WAITING"})
+SHELL_OPEN_STATES = frozenset(
+    {"THINKING", "WORKING", "WAITING", "ERROR", "SUCCESS", "QUIET"}
+)
+SHELL_OPEN_STEP = 0.085       # 每帧向目标值靠拢的比例，约 0.4s 走完
+SHELL_IDLE_CLOSE_MS = 10 * 60 * 1000  # 完成后 10 分钟无新任务 -> 合上
+
+
+class ShellState:
+    """开合状态机 + 灯色/亮度/流光相位。
+
+    2026-11-05 把桌面球（pet.py）和设置页预览（preview_ui.py）里
+    各写一份的同名逻辑抽到这里：两边行为必须完全一致，
+    否则「预览和真机不一样」这种问题会反复出现。
+
+    只做纯计算，不依赖 Qt 控件；调用方每帧调一次 advance() 然后读属性。
+    """
+
+    def __init__(self, state: str = "DISCONNECTED") -> None:
+        start = LAMP_RULES.get(state, LAMP_RULES["DISCONNECTED"])[0]
+        self._lamp_cur: list[float] = [float(start[0]), float(start[1]), float(start[2])]
+        self._lamp_phase = 0.0
+        self._shimmer_phase = 0.0
+        self._open_ratio = 0.0
+        self._last_active_at = time.monotonic()
+
+    # ── 每帧推进 ──
+    def advance(self, state: str, dt_ms: float = FRAME_INTERVAL_MS) -> None:
+        rgb, period = LAMP_RULES.get(state, LAMP_RULES["DISCONNECTED"])
+        step = LAMP_INTERPOLATION
+        for i in range(3):
+            self._lamp_cur[i] += (rgb[i] - self._lamp_cur[i]) * step
+
+        if period > 0:
+            self._lamp_phase = (self._lamp_phase + dt_ms / period) % 1.0
+        else:
+            self._lamp_phase = (self._lamp_phase + 0.05) % 1.0
+
+        self._shimmer_phase = (self._shimmer_phase + dt_ms / 1000.0 * SHIMMER_SPEED) % 1.0
+        self._advance_shell(state)
+
+    def _advance_shell(self, state: str) -> None:
+        now = time.monotonic()
+        if state in SHELL_BUSY_STATES:
+            # 正在干活：刷新活跃时间，张开
+            self._last_active_at = now
+            want_open = 1.0
+        elif state in SHELL_OPEN_STATES:
+            # 终态：张开但不刷新时间戳，10 分钟后自然合上
+            want_open = 1.0
+        elif (now - self._last_active_at) * 1000.0 < SHELL_IDLE_CLOSE_MS:
+            want_open = 1.0
+        else:
+            want_open = 0.0
+
+        delta = want_open - self._open_ratio
+        if abs(delta) <= SHELL_OPEN_STEP:
+            self._open_ratio = want_open
+        else:
+            self._open_ratio += SHELL_OPEN_STEP if delta > 0 else -SHELL_OPEN_STEP
+        self._open_ratio = max(0.0, min(1.0, self._open_ratio))
+
+    # ── 只读属性 ──
+    @property
+    def color(self) -> tuple[int, int, int]:
+        return (int(self._lamp_cur[0]), int(self._lamp_cur[1]), int(self._lamp_cur[2]))
+
+    @property
+    def open_ratio(self) -> float:
+        return self._open_ratio
+
+    @open_ratio.setter
+    def open_ratio(self, value: float) -> None:
+        """仅供预览跳转/测试直接设置，正常跑不要用它。"""
+        self._open_ratio = max(0.0, min(1.0, float(value)))
+
+    @property
+    def shimmer_phase(self) -> float:
+        return self._shimmer_phase
+
+    def alpha(self, state: str) -> float:
+        """灯/珍珠的闪烁亮度：常亮状态返回 1.0。"""
+        _rgb, period = LAMP_RULES.get(state, LAMP_RULES["DISCONNECTED"])
+        if period <= 0:
+            return 1.0
+        s = (math.sin(self._lamp_phase * 2.0 * math.pi - math.pi / 2.0) + 1.0) / 2.0
+        return 0.30 + 0.70 * s
+
+    def rewind_idle(self, minutes: float = 11.0) -> None:
+        """把最后活跃时间往前拨，用于预览「10 分钟后自动合上」。"""
+        self._last_active_at = time.monotonic() - minutes * 60.0
 
 
 # ── 配置读写 ──────────────────────────────────────────────────────────────

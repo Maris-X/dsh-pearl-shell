@@ -53,8 +53,8 @@ def make_ball(size=50, state="WORKING", progress=None, open_ratio=1.0):
     ball = pet.WhaleBall(cfg, FakeClient(progress, state))
     ball._anim.stop()
     rgb, _ = core.LAMP_RULES[state]
-    ball._lamp_cur = tuple(float(v) for v in rgb)
-    ball._open_ratio = open_ratio
+    ball._shell._lamp_cur = [float(v) for v in rgb]
+    ball._shell.open_ratio = open_ratio
     return ball
 
 
@@ -198,39 +198,39 @@ def main() -> int:
     print("── 3) 开合状态机 ──")
     ball = make_ball(50, state="WORKING", open_ratio=0.0)
     for _ in range(20):
-        ball._advance_shell("WORKING")
-    ok_open = ball._open_ratio > 0.95
-    print(f"  WORKING 20 帧后 open={ball._open_ratio:.2f} {'OK' if ok_open else 'FAIL'}")
+        ball._shell.advance("WORKING")
+    ok_open = ball._shell.open_ratio > 0.95
+    print(f"  WORKING 20 帧后 open={ball._shell.open_ratio:.2f} {'OK' if ok_open else 'FAIL'}")
     if not ok_open:
         fails.append("有任务时不张开")
 
     # 模拟「完成 10 分钟后」：把活跃时间往前拨
-    ball._last_active_at = time.monotonic() - 11 * 60
+    ball._shell.rewind_idle(11)
     for _ in range(20):
-        ball._advance_shell("IDLE")
-    ok_closed = ball._open_ratio < 0.05
-    print(f"  IDLE+11分钟 20 帧后 open={ball._open_ratio:.2f} {'OK' if ok_closed else 'FAIL'}")
+        ball._shell.advance("IDLE")
+    ok_closed = ball._shell.open_ratio < 0.05
+    print(f"  IDLE+11分钟 20 帧后 open={ball._shell.open_ratio:.2f} {'OK' if ok_closed else 'FAIL'}")
     if not ok_closed:
         fails.append("空闲超过 10 分钟没有合上")
 
     # 余温内（5 分钟）应保持张开
-    ball._open_ratio = 1.0
-    ball._last_active_at = time.monotonic() - 5 * 60
+    ball._shell.open_ratio = 1.0
+    ball._shell.rewind_idle(5)
     for _ in range(20):
-        ball._advance_shell("IDLE")
-    ok_warm = ball._open_ratio > 0.95
-    print(f"  IDLE+5分钟  20 帧后 open={ball._open_ratio:.2f} {'OK' if ok_warm else 'FAIL'}")
+        ball._shell.advance("IDLE")
+    ok_warm = ball._shell.open_ratio > 0.95
+    print(f"  IDLE+5分钟  20 帧后 open={ball._shell.open_ratio:.2f} {'OK' if ok_warm else 'FAIL'}")
     if not ok_warm:
         fails.append("10 分钟余温内被过早合上")
 
     # SUCCESS 不该无限续命：连续 SUCCESS 若干帧后，把时间拨老应该能合上
-    ball._open_ratio = 1.0
+    ball._shell.open_ratio = 1.0
     for _ in range(10):
-        ball._advance_shell("SUCCESS")
-    t_before = ball._last_active_at
+        ball._shell.advance("SUCCESS")
+    t_before = ball._shell._last_active_at
     for _ in range(10):
-        ball._advance_shell("SUCCESS")
-    ok_no_refresh = abs(ball._last_active_at - t_before) < 1e-6
+        ball._shell.advance("SUCCESS")
+    ok_no_refresh = abs(ball._shell._last_active_at - t_before) < 1e-6
     print(f"  SUCCESS 不刷新活跃时间 {'OK' if ok_no_refresh else 'FAIL'}")
     if not ok_no_refresh:
         fails.append("SUCCESS 在刷新活跃时间，10 分钟规则会失效")
