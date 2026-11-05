@@ -47,7 +47,7 @@ class StatusPanel(QWidget):
         self._title = ""
         self._detail = ""
         self._ratio: float | None = None
-        self._ball_size = int(getattr(cfg, "ball_size", 50) or 50)
+        self._ball_size = int(getattr(cfg, "ball_size", 64) or 64)
         self.resize(self._width(), 110)
         self.setWindowOpacity(0.0)
 

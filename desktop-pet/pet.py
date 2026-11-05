@@ -323,7 +323,7 @@ class WhaleBall(QWidget):
     # ── 尺寸 ──
     def _apply_size(self) -> None:
         """窗口边长 = 白底边长 + 投影预留 ×2。"""
-        size = int(self.cfg.ball_size or 50)
+        size = int(self.cfg.ball_size or 64)
         size = max(28, min(256, size))
         self.cfg.ball_size = size
         total = int(round(size + self._shadow_pad() * 2))
@@ -331,7 +331,7 @@ class WhaleBall(QWidget):
 
     @property
     def _size(self) -> int:
-        return int(self.cfg.ball_size or 50)
+        return int(self.cfg.ball_size or 64)
 
     # 注：旧的 _accent_color() 已于 2026-11-04 移除。
     # 现在描边环、光晕、指示灯统一用「灯的当前插值色 + 当前亮度」，

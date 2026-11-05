@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (
 
 import art
 from core import LAMP_RULES, STATE_LABEL, PetConfig, config_path
+from preview_ui import PreviewPanel
 
 
 class SettingsDialog(QDialog):
@@ -53,7 +54,7 @@ class SettingsDialog(QDialog):
         f1 = QFormLayout(gb_show)
         f1.setLabelAlignment(Qt.AlignmentFlag.AlignLeft)
 
-        self.cb_lamp = QCheckBox("显示状态指示灯")
+        self.cb_lamp = QCheckBox("显示状态光晕")
         self.cb_lamp.setChecked(bool(cfg.show_lamp))
         f1.addRow(self.cb_lamp)
 
@@ -69,8 +70,10 @@ class SettingsDialog(QDialog):
         self.sp_size.setRange(28, 256)
         self.sp_size.setSingleStep(2)
         self.sp_size.setSuffix(" px")
-        self.sp_size.setValue(int(cfg.ball_size or 50))
+        self.sp_size.setValue(int(cfg.ball_size or 64))
         f1.addRow("悬浮球大小", self.sp_size)
+        # 拖动尺寸时预览跟着变，直观看到这个尺寸下贝壳的清晰度
+        self.sp_size.valueChanged.connect(self._on_size_preview)
         root.addWidget(gb_show)
 
         # ── 提示音 ──
@@ -110,6 +113,22 @@ class SettingsDialog(QDialog):
         f2.addRow("试听", holder)
         root.addWidget(gb_sound)
 
+        # ── 状态预览（2026-11-05 主人要求）──
+        # 用和桌面球完全同一套绘制代码渲染，所见即所得；
+        # 可以手动切状态、模拟进度、一键走完一轮任务看动画。
+        gb_prev = QGroupBox("状态预览（模拟 harness 工作状态）")
+        v_prev = QVBoxLayout(gb_prev)
+        self.preview = PreviewPanel(ball_size=max(96, int(cfg.ball_size or 64)))
+        self.preview.view.set_show_glow(bool(cfg.show_lamp))
+        self.preview.view.set_show_progress(bool(cfg.show_progress))
+        self.preview.view.set_ball_size(max(48, int(cfg.ball_size or 64)))
+        v_prev.addWidget(self.preview)
+        root.addWidget(gb_prev)
+
+        # 预览建好之后再绑定开关联动（之前那几个控件先建、后连，顺序不能反）
+        self.cb_lamp.toggled.connect(self.preview.view.set_show_glow)
+        self.cb_progress.toggled.connect(self.preview.view.set_show_progress)
+
         # ── 调试 ──
         gb_dbg = QGroupBox("连接（调试）")
         f3 = QFormLayout(gb_dbg)
@@ -139,6 +158,13 @@ class SettingsDialog(QDialog):
         try:
             from sound import SoundPlayer
             SoundPlayer().play(kind)
+        except Exception:
+            pass
+
+    def _on_size_preview(self, value: int) -> None:
+        """球径改动时同步预览尺寸（预览本身有最小尺寸，太小的按最小显示）。"""
+        try:
+            self.preview.view.set_ball_size(max(48, int(value)))
         except Exception:
             pass
 

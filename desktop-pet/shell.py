@@ -1,19 +1,23 @@
 # -*- coding: utf-8 -*-
-"""DSH 悬浮球 —— 珍珠蚌（贝壳）视觉。
+"""DSH 悬浮球 —— 珍珠蚌（扇贝）视觉。
 
-2026-11-05 主人改版要求：
-  - 悬浮球从「圆角方块 + 鲸鱼」改成**圆形**球体；
-  - 内部图案换成**紫色动画风贝壳**（取消鲸鱼）；
-  - 贝壳有「合上 / 打开」两种形态，切换要**流畅过渡动画**；
-  - 打开时露出珍珠，珍珠按状态发光：
-        运行中 -> 蓝光；出错 -> 红光；提问（等人）-> 橙光；运行完成 -> 绿光；
-  - 一段对话完成后 10 分钟没有新任务 -> 回到空闲的**合上**状态。
+2026-11-05 主人要求（第二版）：
+  - 贝壳要像参考图那样**立起来的扇贝**：底部一个壳顶（铰合部），
+    向上呈扇形放射展开，左右**严格对称**；
+  - 之前那版是「上下两瓣对切」，看着像被劈开，而且不对称，否掉；
+  - 合上 / 打开两态，切换要流畅过渡动画；
+  - 珍珠按状态发光：运行中蓝、出错红、提问橙、完成绿；
+  - 完成后 10 分钟无新任务 -> 回到空闲合上状态。
 
-造型思路（对齐主人给的参考图）：
-  合上 = 一整片扇形贝壳（壳口是一条水平缝）；
-  打开 = 上瓣向上抬起并略微后仰、下瓣留作托碗，中间露出珍珠。
-  用「上下分离 + 上瓣后仰」而不是「绕铰链硬转」——
-  后者在 50px 尺寸下会变成吃豆人那种剪开状，且珍珠会被瓣盖住。
+造型与画法：
+  **立式扇贝**——壳顶在下方中央，扇面向左右上方张开。
+  这样合上时就是一片完整的扇形贝壳（像参考图 2），
+  打开时上瓣向上翻开、露出中间的珍珠。
+
+  轮廓参数化：极坐标。以壳顶为原点，扇面展开角 ±SPREAD 度，
+  半径随角度按 R(θ) 变化（中间略长、两侧略短，模拟扇贝的外缘弧）。
+  左右用同一个 R(θ) 镜像，保证**绝对对称**——上一版就是手工写
+  贝塞尔控制点导致左右不对称。
 
 配色走动画风：壳身紫有体积感（外缘深、受光面亮），描边深紫；
 珍珠暖白 + 珠光高光。整幅图纯代码绘制，不依赖图片素材。
@@ -24,7 +28,7 @@ from __future__ import annotations
 
 import math
 
-from PySide6.QtCore import QPointF, Qt
+from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import (
     QBrush,
     QColor,
@@ -40,19 +44,18 @@ from PySide6.QtGui import (
 SHELL_DEEP = QColor(0x5B, 0x3A, 0x8E)     # 深紫（壳顶阴影）
 SHELL_MID = QColor(0x8B, 0x63, 0xC4)      # 主紫
 SHELL_LIGHT = QColor(0xC6, 0xAB, 0xEA)    # 亮紫（受光面）
-SHELL_OUTER = QColor(0xED, 0xE2, 0xFA)    # 近白紫（壳口）
+SHELL_OUTER = QColor(0xF2, 0xEA, 0xFB)    # 近白紫（壳口）
 SHELL_EDGE = QColor(0x46, 0x2B, 0x73)     # 轮廓线
 
 PEARL_WHITE = QColor(0xFF, 0xFD, 0xF8)    # 珍珠基底暖白
 PEARL_SHADE = QColor(0xE4, 0xDC, 0xEC)    # 珍珠暗面
 
-# ── 合上时整体轮廓（归一化到半径 r）──
-# 尺寸刻意压在球体内部：圆球是「容器」，贝壳永远不能顶到球边，
-# 否则 50px 下看着像被裁掉。下面这几个值都留了 ~10% 边距。
-SHELL_HALF_W = 0.62      # 半宽
-SHELL_TOP_K = -0.40      # 上瓣顶（负 = 往上）
-SHELL_APEX_K = 0.56      # 下瓣底（正 = 往下）
-SPLIT_K = 0.12           # 壳口分离线
+# ── 立式扇贝的几何（归一化到球半径 r）──
+# 壳顶（铰合部）在球心下方；扇面朝上展开 ±SPREAD 度。
+SHELL_SPREAD_DEG = 64.0     # 单边展开角（总扇角 128°，宽扇形更像扇贝）
+SHELL_R_K = 0.70            # 扇面半径（相对球半径）——留出边距，别顶到球边
+SHELL_APEX_K = 0.44         # 壳顶距球心的纵向偏移（正 = 球心下方）
+SHELL_NOTCH_K = 0.10        # 底部铰合小凸起的高度
 
 
 # ── 缓动 ──────────────────────────────────────────────────────────────────
@@ -83,148 +86,142 @@ def draw_ball_face(p: QPainter, cx: float, cy: float, r: float) -> None:
     p.restore()
 
 
-# ── 两瓣轮廓 ──────────────────────────────────────────────────────────────
-def _upper_valve_path(cx: float, cy: float, r: float) -> QPainterPath:
-    """上瓣：从壳口线 (SPLIT_K) 向上张开的宽扇形，扇顶圆润。"""
-    w = r * SHELL_HALF_W
-    y_split = cy + r * SPLIT_K
-    y_top = cy + r * SHELL_TOP_K
+# ── 扇贝轮廓（左右严格对称）────────────────────────────────────────────────
+def _radius_profile(t: float) -> float:
+    """扇面半径随角度变化：t=0 中间最长，t=1 两侧最短。
+
+    扇贝的外缘不是正圆弧，中间（顶部）略凸、越靠两侧越收，
+    这样才能立住「扇形」而不是「圆扇形」。
+    """
+    t = max(0.0, min(1.0, abs(t)))
+    # 中间 1.0，两侧收到 0.86；用平滑的 cos 过渡
+    return 1.0 - 0.14 * (t ** 1.6)
+
+
+def _valve_path(cx: float, cy: float, r: float, shrink: float = 1.0) -> QPainterPath:
+    """一整片立式扇贝的轮廓。
+
+    壳顶在 (cx, cy + r*SHELL_APEX_K)，扇面向上左右各展开 SHELL_SPREAD_DEG。
+    左右用同一套半径 → 严格镜像对称。
+    """
+    apex_x = cx
+    apex_y = cy + r * SHELL_APEX_K
+    base_r = r * SHELL_R_K * shrink
+
+    spread = math.radians(SHELL_SPREAD_DEG)
+    steps = 64
 
     path = QPainterPath()
-    path.moveTo(QPointF(cx - w, y_split))
-    # 左下 -> 扇顶：外弧
+
+    # 从左下角出发，沿外缘顺时针扫到右下角（角度从 180+90-... 说起）
+    # 极角 convention：0 = 正上方，负往左、正往右
+    left_ang = -spread
+    right_ang = spread
+
+    # 起点：左边缘
+    a = left_ang
+    rr = base_r * _radius_profile(a / spread)
+    path.moveTo(QPointF(apex_x + rr * math.sin(a), apex_y - rr * math.cos(a)))
+
+    for i in range(1, steps + 1):
+        a = left_ang + (right_ang - left_ang) * (i / steps)
+        rr = base_r * _radius_profile(a / spread)
+        path.lineTo(QPointF(apex_x + rr * math.sin(a), apex_y - rr * math.cos(a)))
+
+    # 右侧回到壳顶，并画出底部的铰合小凸起（扇贝的「壳脚」）
+    notch_w = r * 0.13
+    notch_h = r * SHELL_NOTCH_K
+    path.lineTo(QPointF(apex_x + notch_w, apex_y + notch_h * 0.35))
     path.cubicTo(
-        QPointF(cx - w * 0.99, y_top + (y_split - y_top) * 0.62),
-        QPointF(cx - w * 0.62, y_top - (y_split - y_top) * 0.06),
-        QPointF(cx - w * 0.18, y_top),
-    )
-    # 扇顶 -> 右下：外弧
-    path.cubicTo(
-        QPointF(cx + w * 0.30, y_top - (y_split - y_top) * 0.05),
-        QPointF(cx + w * 0.97, y_top + (y_split - y_top) * 0.58),
-        QPointF(cx + w, y_split),
-    )
-    # 壳口（沿分离线回到左侧，轻微内凹，像壳口边缘）
-    path.cubicTo(
-        QPointF(cx + w * 0.55, y_split + r * 0.045),
-        QPointF(cx - w * 0.55, y_split + r * 0.045),
-        QPointF(cx - w, y_split),
+        QPointF(apex_x + notch_w * 0.6, apex_y + notch_h),
+        QPointF(apex_x - notch_w * 0.6, apex_y + notch_h),
+        QPointF(apex_x - notch_w, apex_y + notch_h * 0.35),
     )
     path.closeSubpath()
     return path
 
 
-def _lower_valve_path(cx: float, cy: float, r: float) -> QPainterPath:
-    """下瓣：从壳口线向下收成壳顶的托碗（合上时和上瓣拼成完整扇形）。"""
-    w = r * SHELL_HALF_W
-    y_split = cy + r * SPLIT_K
-    y_apex = cy + r * SHELL_APEX_K
-
-    path = QPainterPath()
-    path.moveTo(QPointF(cx - w, y_split))
-    # 左腰 -> 壳顶
-    path.cubicTo(
-        QPointF(cx - w * 0.86, y_split + (y_apex - y_split) * 0.56),
-        QPointF(cx - w * 0.42, y_apex - r * 0.02),
-        QPointF(cx - w * 0.10, y_apex),
-    )
-    # 壳顶 -> 右腰
-    path.cubicTo(
-        QPointF(cx + w * 0.24, y_apex - r * 0.01),
-        QPointF(cx + w * 0.84, y_split + (y_apex - y_split) * 0.52),
-        QPointF(cx + w, y_split),
-    )
-    # 壳口（沿分离线回到左侧）
-    path.cubicTo(
-        QPointF(cx + w * 0.55, y_split - r * 0.04),
-        QPointF(cx - w * 0.55, y_split - r * 0.04),
-        QPointF(cx - w, y_split),
-    )
-    path.closeSubpath()
-    return path
-
-
-def _valve_gradient(cx: float, y_from: float, y_to: float,
-                    c_edge: QColor, c_mid: QColor, c_tip: QColor) -> QLinearGradient:
-    """壳瓣受光渐变：壳口最亮，向壳顶渐深。"""
-    grad = QLinearGradient(cx, y_from, cx, y_to)
-    grad.setColorAt(0.00, c_edge)
-    grad.setColorAt(0.30, c_mid)
-    grad.setColorAt(1.00, c_tip)
+def _valve_gradient(cx: float, cy: float, r: float, dark_k: float = 1.0) -> QRadialGradient:
+    """壳面渐变：壳顶（下方）偏亮，外缘偏深，中间再压一道紫。"""
+    apex_y = cy + r * SHELL_APEX_K
+    grad = QRadialGradient(QPointF(cx, apex_y), r * SHELL_R_K * 1.05)
+    grad.setColorAt(0.00, SHELL_OUTER)
+    grad.setColorAt(0.22, SHELL_LIGHT)
+    grad.setColorAt(0.58, SHELL_MID)
+    grad.setColorAt(0.86, _mix(SHELL_MID, SHELL_DEEP, 0.55 * dark_k))
+    grad.setColorAt(1.00, SHELL_DEEP)
     return grad
 
 
+def _mix(a: QColor, b: QColor, k: float) -> QColor:
+    k = max(0.0, min(1.0, k))
+    return QColor(
+        int(round(a.red() + (b.red() - a.red()) * k)),
+        int(round(a.green() + (b.green() - a.green()) * k)),
+        int(round(a.blue() + (b.blue() - a.blue()) * k)),
+    )
+
+
 def _draw_ribs(p: QPainter, cx: float, cy: float, r: float,
-               upper: bool, alpha: float) -> None:
-    """壳面放射细纹（贝棱），动画风的灵魂细节。"""
-    w = r * SHELL_HALF_W
-    y_split = cy + r * SPLIT_K
-    if upper:
-        y_tip = cy + r * SHELL_TOP_K
-        s = -1.0
-    else:
-        y_tip = cy + r * SHELL_APEX_K
-        s = 1.0
-    span = abs(y_tip - y_split)
+               shrink: float, alpha: float) -> None:
+    """扇面的放射细纹（贝棱）：从壳顶向外的直线，**左右对称**。"""
+    apex_x = cx
+    apex_y = cy + r * SHELL_APEX_K
+    base_r = r * SHELL_R_K * shrink
+    spread = math.radians(SHELL_SPREAD_DEG)
 
     p.save()
     p.setBrush(Qt.BrushStyle.NoBrush)
     pen = QPen(
         QColor(0x4A, 0x2E, 0x77, int(255 * max(0.0, min(1.0, alpha)))),
-        max(0.6, r * 0.016),
+        max(0.6, r * 0.015),
     )
     pen.setCapStyle(Qt.PenCapStyle.RoundCap)
     p.setPen(pen)
 
-    ribs = 7
+    # 奇数条棱，保证正中间有一条（对称感更强）
+    ribs = 9
     for i in range(ribs):
-        u = (i + 1) / (ribs + 1.0)                  # 0..1 横向位置
-        bulge = math.sin(math.pi * u) ** 0.65       # 中间最长
-        tip_x = cx + (u - 0.5) * 2.0 * w * 0.80
-        tip_y = y_split + s * span * (0.42 + 0.58 * bulge)
-        foot_x = cx + (u - 0.5) * 2.0 * w * 0.16
+        # t ∈ [-1, 1]，0 = 正中间
+        t = (i - (ribs - 1) / 2.0) / ((ribs - 1) / 2.0)
+        a = spread * t
+        rr = base_r * _radius_profile(t) * 0.94     # 不画到最外缘，留个边
+        x = apex_x + rr * math.sin(a)
+        y = apex_y - rr * math.cos(a)
         line = QPainterPath()
-        line.moveTo(QPointF(foot_x, y_split + s * span * 0.05))
-        line.quadTo(
-            QPointF(cx + (u - 0.5) * 2.0 * w * 0.44, y_split + s * span * 0.52),
-            QPointF(tip_x, tip_y),
-        )
+        line.moveTo(QPointF(apex_x + math.sin(a) * r * 0.06,
+                            apex_y - math.cos(a) * r * 0.06))
+        line.lineTo(QPointF(x, y))
         p.drawPath(line)
     p.restore()
 
 
-def _draw_valve(p: QPainter, cx: float, cy: float, r: float, upper: bool,
-                open_ratio: float, dfx: float, dfy: float, deg: float,
-                scale: float = 1.0) -> None:
-    """画一片壳瓣。
+def _draw_valve(p: QPainter, cx: float, cy: float, r: float,
+                shrink: float, tilt_deg: float, dy: float,
+                open_ratio: float) -> None:
+    """画一整片立式扇贝。
 
-    dfx/dfy: 相对位移（打开时上瓣上抬、下瓣略下沉）
-    deg:     整体旋转角（正 = 顺时针，让上瓣「后仰」）
-    scale:   缩放（打开时上瓣略微缩小，制造远景后退感）
+    tilt_deg / dy 用于「打开」时的整体旋转与上移。
     """
-    path = _upper_valve_path(cx, cy, r) if upper else _lower_valve_path(cx, cy, r)
+    path = _valve_path(cx, cy, r, shrink)
 
     p.save()
-    t = QTransform()
-    t.translate(cx, cy)
-    t.rotate(deg)
-    t.scale(scale, scale)
-    t.translate(-cx, -cy)
-    t.translate(dfx, dfy)
-    p.setTransform(t, True)
-
-    y_split = cy + r * SPLIT_K
-    if upper:
-        grad = _valve_gradient(cx, y_split, cy + r * SHELL_TOP_K,
-                               SHELL_OUTER, SHELL_MID, SHELL_DEEP)
-    else:
-        grad = _valve_gradient(cx, y_split, cy + r * SHELL_APEX_K,
-                               SHELL_OUTER, SHELL_LIGHT, SHELL_MID)
+    if abs(tilt_deg) > 0.001 or abs(dy) > 0.001:
+        t = QTransform()
+        # 绕壳顶旋转，扇面才有「翻开」的感觉
+        pivot_x = cx
+        pivot_y = cy + r * SHELL_APEX_K
+        t.translate(pivot_x, pivot_y)
+        t.rotate(tilt_deg)
+        t.translate(-pivot_x, -pivot_y)
+        t.translate(0.0, dy)
+        p.setTransform(t, True)
 
     p.setPen(Qt.PenStyle.NoPen)
-    p.setBrush(QBrush(grad))
+    p.setBrush(QBrush(_valve_gradient(cx, cy, r)))
     p.drawPath(path)
 
+    # 描边：深紫，动画风张力
     p.setPen(QPen(
         QColor(SHELL_EDGE.red(), SHELL_EDGE.green(), SHELL_EDGE.blue(), 240),
         max(1.0, r * 0.040),
@@ -235,17 +232,14 @@ def _draw_valve(p: QPainter, cx: float, cy: float, r: float, upper: bool,
     p.setBrush(Qt.BrushStyle.NoBrush)
     p.drawPath(path)
 
-    _draw_ribs(p, cx, cy, r, upper, alpha=0.22 + 0.12 * open_ratio)
+    _draw_ribs(p, cx, cy, r, shrink, alpha=0.22 + 0.10 * open_ratio)
     p.restore()
 
 
 # ── 珍珠 ──────────────────────────────────────────────────────────────────
 def draw_pearl(p: QPainter, cx: float, cy: float, r: float,
                glow: QColor, intensity: float, scale: float = 1.0) -> None:
-    """珍珠：状态色辉光 + 暖白珠体 + 珠光高光。
-
-    intensity 0..1 是发光强度（跟状态闪烁走），glow 是发光颜色。
-    """
+    """珍珠：状态色辉光 + 暖白珠体 + 珠光高光。"""
     pr = r * scale
     if pr <= 0.25:
         return
@@ -253,7 +247,7 @@ def draw_pearl(p: QPainter, cx: float, cy: float, r: float,
     p.save()
     p.setPen(Qt.PenStyle.NoPen)
 
-    # 1) 外层辉光：状态色向外渐隐
+    # 1) 外层辉光
     halo = QRadialGradient(QPointF(cx, cy), pr * 2.4)
     for at, a in ((0.00, 0.50), (0.34, 0.28), (0.62, 0.12), (0.85, 0.035), (1.00, 0.0)):
         c = QColor(glow.red(), glow.green(), glow.blue())
@@ -262,7 +256,7 @@ def draw_pearl(p: QPainter, cx: float, cy: float, r: float,
     p.setBrush(QBrush(halo))
     p.drawEllipse(QPointF(cx, cy), pr * 2.4, pr * 2.4)
 
-    # 2) 珍珠本体：偏上受光
+    # 2) 珠体
     body = QRadialGradient(QPointF(cx - pr * 0.30, cy - pr * 0.34), pr * 1.55)
     body.setColorAt(0.00, QColor(0xFF, 0xFF, 0xFF))
     body.setColorAt(0.42, PEARL_WHITE)
@@ -271,7 +265,7 @@ def draw_pearl(p: QPainter, cx: float, cy: float, r: float,
     p.setBrush(QBrush(body))
     p.drawEllipse(QPointF(cx, cy), pr, pr)
 
-    # 3) 状态色反光：珍珠本身也带同色光，而不只是外面套光圈
+    # 3) 状态色反光
     tint_layer = QRadialGradient(QPointF(cx, cy), pr)
     c0 = QColor(glow.red(), glow.green(), glow.blue())
     c0.setAlphaF(max(0.0, min(1.0, 0.32 * intensity)))
@@ -282,7 +276,7 @@ def draw_pearl(p: QPainter, cx: float, cy: float, r: float,
     p.setBrush(QBrush(tint_layer))
     p.drawEllipse(QPointF(cx, cy), pr * 0.98, pr * 0.98)
 
-    # 4) 高光点（动画风的关键）
+    # 4) 高光
     hi = QRadialGradient(QPointF(cx - pr * 0.34, cy - pr * 0.40), pr * 0.55)
     hi.setColorAt(0.0, QColor(255, 255, 255, 235))
     hi.setColorAt(1.0, QColor(255, 255, 255, 0))
@@ -305,63 +299,59 @@ def draw_shell(
     glow: QColor,
     glow_intensity: float,
 ) -> None:
-    """画完整的珍珠蚌。
+    """画完整的立式扇贝珍珠蚌。
 
-    open_ratio: 0 = 合上（空闲），1 = 完全打开（珍珠完全露出）。
+    open_ratio: 0 = 合上（一片完整扇形），1 = 打开（上瓣翻开、露出珍珠）。
     """
     e = ease_in_out(open_ratio)
 
-    # 小尺寸补偿：小于 40px 时贝壳细节会糊成一团紫，按球径整体放大一点。
-    # ⚠️ 上限 1.12：再大贝壳会顶到球边（32px 时实测会越界 2px）。
-    # 依据：像素半径 r<20 时放大到 1.12 倍，r>=40 时回到 1.0。
+    # 小尺寸补偿：小于 40px 时贝壳细节会糊，按球径整体放大一点。
+    # 上限 1.12（再大顶到球边）。
     if r < 20.0:
         zoom = 1.12
     elif r < 40.0:
         zoom = 1.12 - (r - 20.0) / 20.0 * 0.12
     else:
         zoom = 1.0
-    rx = r * zoom            # 贝壳用的「等效半径」
+    rx = r * zoom
 
-    # 打开时：上瓣上抬 + 后仰 + 略微缩小；下瓣略下沉。
-    # 上下合计 0.42r 的拉开量，50px 球上多出约 21px 的开口，
-    # 珍珠才是「露出来」而不是「挤出来」。
-    # 下瓣下沉量受限于球体底部（下瓣底 0.56r + 0.12r = 0.68r，仍在球内）。
-    upper_dy = -rx * 0.30 * e
-    upper_dfx = 0.0
-    upper_deg = -3.5 * e
-    upper_scale = 1.0 - 0.05 * e
+    apex_y = cy + rx * SHELL_APEX_K
 
-    lower_dy = rx * 0.12 * e
+    # 珍珠位置：坐在后瓣的「碗口」上方。
+    # ⚠️ 画法是「后瓣 → 珍珠 → 前瓣」，所以珍珠的下缘会被后瓣遮住一点，
+    # 这个位置要比壳口线再抬高些，才不会「陷进壳里只剩半个球」。
+    pearl_r = rx * (0.19 + 0.10 * e)
+    pearl_cy = apex_y - rx * SHELL_R_K * (0.46 + 0.06 * e)
 
-    # 珍珠坐在「下瓣托碗」里：圆心略低于壳口线，这样珍珠下半被下瓣托住、
-    # 上半完整露在上瓣下面，不会被任何一瓣压掉半张脸。
-    pearl_cy = cy + rx * (SPLIT_K + 0.02 + 0.16 * e)
+    if e <= 0.02:
+        # ── 合上：一整片扇形贝壳 ──
+        _draw_valve(p, cx, cy, rx, 1.0, 0.0, 0.0, e)
 
-    # ── 珍珠：张开时放大，合上时缩到壳缝里 ──
-    pr = rx * (0.24 + 0.08 * e)
-    show_pearl = e > 0.02
-    pearl_scale = 0.25 + 0.75 * ease_out_back(e)
+        # 缝隙里透出一丝状态光，空闲也看得出「会亮」
+        if glow_intensity > 0.01:
+            seam = QRadialGradient(QPointF(cx, apex_y - rx * 0.18), rx * 0.52)
+            c = QColor(glow.red(), glow.green(), glow.blue())
+            c.setAlphaF(0.20 * glow_intensity)
+            seam.setColorAt(0.0, c)
+            c2 = QColor(glow.red(), glow.green(), glow.blue())
+            c2.setAlphaF(0.0)
+            seam.setColorAt(1.0, c2)
+            p.save()
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QBrush(seam))
+            p.drawEllipse(QPointF(cx, apex_y - rx * 0.18), rx * 0.52, rx * 0.16)
+            p.restore()
+        return
 
-    # ── 下瓣（托碗）──
-    _draw_valve(p, cx, cy, rx, False, e, 0.0, lower_dy, 0.0, 1.0)
+    # ── 打开：后瓣（碗）+ 珍珠 + 前瓣（翻上去）──
+    # 后瓣：只缩小一点，位置不动，当「托碗」
+    _draw_valve(p, cx, cy, rx, 0.94, 0.0, 0.0, e)
 
-    # ── 珍珠 ──
-    if show_pearl:
-        draw_pearl(p, cx, pearl_cy, pr, glow, glow_intensity, scale=pearl_scale)
-    elif glow_intensity > 0.01:
-        # 合上时让一丝状态光从壳缝透出，空闲也看得出「会亮」
-        seam = QRadialGradient(QPointF(cx, cy + rx * SPLIT_K), rx * 0.62)
-        c = QColor(glow.red(), glow.green(), glow.blue())
-        c.setAlphaF(0.20 * glow_intensity)
-        seam.setColorAt(0.0, c)
-        c2 = QColor(glow.red(), glow.green(), glow.blue())
-        c2.setAlphaF(0.0)
-        seam.setColorAt(1.0, c2)
-        p.save()
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QBrush(seam))
-        p.drawEllipse(QPointF(cx, cy + rx * SPLIT_K), rx * 0.62, rx * 0.13)
-        p.restore()
+    draw_pearl(p, cx, pearl_cy, pearl_r, glow, glow_intensity,
+               scale=0.30 + 0.70 * ease_out_back(e))
 
-    # ── 上瓣（抬起，压在上面）──
-    _draw_valve(p, cx, cy, rx, True, e, upper_dfx, upper_dy, upper_deg, upper_scale)
+    # 前瓣：向上抬起 + 后仰 + 缩小，把中间让给珍珠
+    upper_dy = -rx * 0.62 * e
+    upper_tilt = -7.0 * e
+    upper_shrink = 1.0 - 0.26 * e
+    _draw_valve(p, cx, cy, rx, upper_shrink, upper_tilt, upper_dy, e)
