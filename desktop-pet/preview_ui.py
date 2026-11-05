@@ -173,11 +173,13 @@ class ShellPreview(QWidget):
             art.draw_glow(p, accent, alpha, cx, cy, total / 2.0)
 
         shell.draw_ball_face(p, cx, cy, ball_r)
-        # 与桌面球同一套素材动画（没素材时退回代码绘制版）
+        # 与桌面球同一套预生成序列帧（没素材时退回代码绘制版）
         if self._shell_anim is not None and self._shell_anim.ready:
-            self._shell_anim.set_glow(accent, alpha)
+            pearl_color = accent if self._show_glow else QColor(255, 255, 255)
+            pearl_alpha = alpha if self._show_glow else 1.0
+            self._shell_anim.set_glow(pearl_color, pearl_alpha)
             self._shell_anim.set_open(self._open_ratio)
-            self._shell_anim.draw(p, cx, cy, content * 0.94)
+            self._shell_anim.draw(p, cx, cy, content)
         else:
             shell.draw_shell(p, cx, cy, ball_r, self._open_ratio, accent, alpha)
 

@@ -1,234 +1,174 @@
 # -*- coding: utf-8 -*-
-"""像素贝壳动画播放器（2026-11-05，素材驱动）。
+"""像素贝壳序列帧播放器（2026-11-05，方案 A）。
 
-设计目标（主人要求）：
-  - **素材与代码解耦**：图案全放 anim/ 目录，换素材只换图片，不动代码；
-  - **要用的时候自己播放**：对外只暴露 set_open() / draw()，内部管动画；
-  - 动画用「真分层」实现：后壳不动、前瓣向下翻开、珍珠随之弹出。
+不再在运行时对平面图做拉伸/压扁/旋转，也不再逐帧重绘珍珠：
+  - make_sequence.py 离线生成 9 帧开合序列；
+  - 运行时只按帧号贴图，12fps 推进，像素画不会被实时插值糊掉；
+  - 每套调色板（白/蓝/绿/橙/红 × 正常/闪烁暗）都是完整帧，
+    珍珠颜色来自原素材的亮度映射，不额外画圆、不盖光晕；
+  - 画面四周留 10% 白边（素材占 80%），解决图案贴边问题。
 
-素材（anim/）：
-  shell_closed.png     合上状态（整片贝壳）
-  layer_back.png       打开态·后壳（背景，不动）
-  layer_tray.png       打开态·前瓣（向下翻开成托盘）
-  layer_pearl.png      打开态·珍珠
-  meta.json            各层相对原画布的**比例**位置/尺寸
-
-动画（不是淡入淡出，是真分层动）：
-  合上 → 打开：
-    ① 合上图淡出；
-    ② 后壳始终显示（背景墙）；
-    ③ 前瓣绕「后缘铰链」向前翻转 0°→90°，纵向按 cos 压扁，
-       就是盖子向下翻开、最终平放成托盘；
-    ④ 珍珠从下方冒出、放大，停到托盘中央。
-  全程由 0..1 的 open_ratio 驱动 + 缓动，可停在任意中间态。
+素材布局：
+  anim/frames/{palette}_{normal|dim}/00.png ... 08.png
+  anim/frames/meta.json
 """
 from __future__ import annotations
 
 import json
-import math
 import os
-from dataclasses import dataclass
+import time
+from collections import OrderedDict
 
 from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QBrush, QColor, QImage, QPainter, QRadialGradient
+from PySide6.QtGui import QColor, QImage, QPainter
+
+PALETTES = {
+    "white": (255, 255, 255),
+    "blue": (59, 155, 240),
+    "green": (52, 190, 120),
+    "orange": (235, 145, 40),
+    "red": (230, 70, 70),
+}
 
 
-def ease_in_out(t: float) -> float:
-    t = max(0.0, min(1.0, float(t)))
-    return t * t * (3.0 - 2.0 * t)
-
-
-def ease_out_back(t: float, overshoot: float = 0.14) -> float:
-    t = max(0.0, min(1.0, float(t)))
-    c = 1.0 + overshoot
-    return 1.0 + c * (t - 1.0) ** 3 + overshoot * (t - 1.0) ** 2
-
-
-@dataclass
-class Layer:
-    """一层素材：图片 + 相对原画布的比例位置/尺寸。"""
-    image: QImage
-    nx: float
-    ny: float
-    nw: float
-    nh: float
+def _nearest_palette(color: QColor) -> str:
+    r, g, b = color.red(), color.green(), color.blue()
+    if max(r, g, b) - min(r, g, b) < 18:
+        return "white"
+    best, dist = "blue", 1 << 60
+    for name, (pr, pg, pb) in PALETTES.items():
+        if name == "white":
+            continue
+        d = (r - pr) ** 2 + (g - pg) ** 2 + (b - pb) ** 2
+        if d < dist:
+            best, dist = name, d
+    return best
 
 
 class ShellAnimator:
-    """像素贝壳开合动画。素材缺失时安全降级（ready=False，不抛异常）。"""
+    """按 open_ratio 播放预生成的开合序列帧。素材缺失时 ready=False。"""
 
     def __init__(self, anim_dir: str) -> None:
         self.dir = anim_dir
-        self._closed: QImage | None = None
-        self._back: Layer | None = None
-        self._tray: Layer | None = None
-        self._pearl: Layer | None = None
-        self._open = 0.0
+        self.frames_dir = os.path.join(anim_dir, "frames")
+        self.count = 0
+        self.fps = 12
+        self._meta: dict = {}
+        self._cache: OrderedDict[tuple[str, str], list[QImage]] = OrderedDict()
+        self._frames: list[QImage] | None = None
+        self._loaded_key: tuple[str, str] | None = None
+        self._palette = "white"
+        self._variant = "normal"
         self._glow = QColor(0x3B, 0x9B, 0xF0)
         self._glow_alpha = 1.0
-        self._load()
+        self._open = 0.0
+        self._idx = 0
+        self._started = False
+        self._last_step = 0.0
+        self._load_meta()
 
-    # ── 载入 ──
-    def _load(self) -> None:
-        def load_img(name: str) -> QImage | None:
-            path = os.path.join(self.dir, name)
-            if not os.path.isfile(path):
-                return None
-            img = QImage(path)
-            if img.isNull():
-                return None
-            return img.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
-
-        meta: dict = {}
-        meta_path = os.path.join(self.dir, "meta.json")
-        if os.path.isfile(meta_path):
-            try:
-                with open(meta_path, encoding="utf-8") as f:
-                    meta = json.load(f)
-            except Exception:
-                meta = {}
-
-        layers = meta.get("layers") or {}
-
-        closed = layers.get("closed") or {}
-        self._closed = load_img(closed.get("file", "shell_closed.png"))
-
-        for key, attr in (("back", "_back"), ("tray", "_tray"), ("pearl", "_pearl")):
-            info = layers.get(key) or {}
-            img = load_img(info.get("file", f"layer_{key}.png"))
-            if img is None:
-                continue
-            setattr(self, attr, Layer(
-                img,
-                float(info.get("nx", 0.0)),
-                float(info.get("ny", 0.0)),
-                float(info.get("nw", 1.0)),
-                float(info.get("nh", 1.0)),
-            ))
+    def _load_meta(self) -> None:
+        path = os.path.join(self.frames_dir, "meta.json")
+        if not os.path.isfile(path):
+            return
+        try:
+            with open(path, encoding="utf-8") as fh:
+                self._meta = json.load(fh)
+            self.count = int(self._meta.get("count", 0))
+            self.fps = max(1, int(self._meta.get("fps", 12)))
+        except Exception:
+            self.count = 0
 
     @property
     def ready(self) -> bool:
-        return self._closed is not None and self._back is not None
+        return self.count > 0 and os.path.isdir(self.frames_dir)
 
     # ── 状态 ──
     def set_open(self, ratio: float) -> None:
         self._open = max(0.0, min(1.0, float(ratio)))
+        target = self._target_index()
+        if not self._started:
+            # 首次 set_open 直接落到当前目标：启动时已经是打开态就别补播
+            # 一整段开合；之后的 0↔1 变化才走动画。
+            self._idx = target
+            self._started = True
 
     @property
     def open_ratio(self) -> float:
         return self._open
 
     def set_glow(self, color: QColor, alpha: float) -> None:
-        """珍珠发光颜色 / 亮度（跟状态灯联动）。"""
+        """设置珍珠状态色与闪烁亮度；接口名保留。"""
         self._glow = QColor(color)
         self._glow_alpha = max(0.0, min(1.0, float(alpha)))
+        palette = _nearest_palette(self._glow)
+        variant = "normal" if self._glow_alpha >= 0.62 else "dim"
+        if (palette, variant) != (self._palette, self._variant):
+            self._palette, self._variant = palette, variant
+            self._frames = None
 
-    # ── 绘制 ──
+    def _target_index(self) -> int:
+        return max(0, min(self.count - 1, int(round(self._open * (self.count - 1)))))
+
+    # ── 素材 ──
+    def _load_set(self, palette: str, variant: str) -> list[QImage] | None:
+        key = (palette, variant)
+        if key in self._cache:
+            self._cache.move_to_end(key)
+            return self._cache[key]
+        folder = os.path.join(self.frames_dir, f"{palette}_{variant}")
+        images: list[QImage] = []
+        for i in range(self.count):
+            path = os.path.join(folder, f"{i:02d}.png")
+            img = QImage(path)
+            if img.isNull():
+                images = []
+                break
+            images.append(img.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied))
+        if not images:
+            return None
+        self._cache[key] = images
+        while len(self._cache) > 4:
+            self._cache.popitem(last=False)
+        return images
+
+    def _ensure_frames(self) -> list[QImage] | None:
+        if self._frames is not None:
+            return self._frames
+        key = (self._palette, self._variant)
+        frames = self._load_set(*key)
+        if frames is None and key != ("white", "normal"):
+            # 调色板缺失时退回白珍珠，保证还能显示
+            frames = self._load_set("white", "normal")
+        self._frames = frames
+        self._loaded_key = key if frames is not None else None
+        return frames
+
+    # ── 播放 ──
     def draw(self, p: QPainter, cx: float, cy: float, size: float) -> None:
-        """在 (cx, cy) 处画一个边长约 size 的贝壳。
+        """在 (cx, cy) 处画一个直径约 size 的球面图案。
 
-        ⚠️ 素材（992 画布）四边留白很多，贝壳实际只占中间约 85%。
-        这里把「整块原画布」的等效边长放大成 canvas_size，
-        让贝壳本体真正填满 size，否则球里会显得很小（2026-11-05 实测）。
+        帧素材内部已经留了 10% 白边，所以这里的 size 直接传球体直径，
+        不再乘 0.94；像素图用最近邻，避免边缘发糊。
         """
         if not self.ready:
             return
-
         size = float(max(1.0, size))
-        e = ease_in_out(self._open)
-
-        # 原画布外围留白比例（实测：贝壳横向 7.5%~93%，纵向 2%~98.5%）
-        CROP_W, CROP_H = 0.855, 0.965
-        # 让「贝壳实际覆盖范围」正好等于 size
-        canvas_size = size / max(CROP_W, CROP_H)
-        # 画布中心 = 贝壳视觉中心（留白近似对称，直接用 cx,cy）
-        left = cx - canvas_size / 2.0
-        top = cy - canvas_size / 2.0
-
-        p.save()
-        # 像素画放大必须最近邻，否则边缘糊掉
-        p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, False)
-
-        def draw_layer(layer: Layer) -> None:
-            p.drawImage(
-                QRectF(left + layer.nx * canvas_size, top + layer.ny * canvas_size,
-                       layer.nw * canvas_size, layer.nh * canvas_size),
-                layer.image,
-                QRectF(0, 0, layer.image.width(), layer.image.height()),
-            )
-
-        # ① 合上图：一开张就淡出（前 35% 内消失）
-        closed_alpha = 1.0 - min(1.0, e / 0.35)
-        if closed_alpha > 0.01 and self._closed is not None:
-            p.setOpacity(closed_alpha)
-            p.drawImage(
-                QRectF(left, top, canvas_size, canvas_size),
-                self._closed,
-                QRectF(0, 0, self._closed.width(), self._closed.height()),
-            )
-            p.setOpacity(1.0)
-
-        if e <= 0.02:
-            p.restore()
+        target = self._target_index()
+        if target != self._idx:
+            now = time.monotonic()
+            if now - self._last_step >= 1.0 / self.fps:
+                self._idx += 1 if target > self._idx else -1
+                self._last_step = now
+        frames = self._ensure_frames()
+        if not frames:
             return
-
-        # ② 后壳：背景，不动
-        if self._back is not None:
-            p.setOpacity(min(1.0, e / 0.30))
-            draw_layer(self._back)
-            p.setOpacity(1.0)
-
-        # ③ 前瓣：绕后缘铰链向前翻转 0°→90°，纵向按 cos 压扁
-        #    ⚠️ 2026-11-05 踩坑：角度应该是「从平躺到合上」的补角。
-        #    e=0（合上）时前瓣是立着的、几乎看不见；
-        #    e=1（打开）时前瓣放平、完整露出托盘。
-        #    上一版写成 cos(90*e)，e=1 时压成 0.10，托盘直接消失。
-        if self._tray is not None:
-            angle = 90.0 * (1.0 - e)                 # e=0 -> 90°(立), e=1 -> 0°(平)
-            squash = max(0.10, math.cos(math.radians(angle)))
-            hinge_x = left + (self._tray.nx + self._tray.nw / 2.0) * canvas_size
-            hinge_y = top + self._tray.ny * canvas_size      # 铰链在上边缘
-
-            p.save()
-            p.translate(hinge_x, hinge_y)
-            p.scale(1.0, squash)
-            p.translate(-hinge_x, -hinge_y)
-            draw_layer(self._tray)
-            p.restore()
-
-        # ④ 珍珠：从下方冒出、放大
-        #    rise 让珍珠「从壳缝里升上来」；额外再放大 1.15 倍，
-        #    因为素材里珍珠本身偏小，托在托盘上不够醒目（实测）。
-        if self._pearl is not None:
-            t = ease_out_back(e)
-            ps = (0.35 + 0.65 * t) * 1.15
-            rise_y = cy + (1.0 - t) * size * 0.12
-
-            p.save()
-            p.translate(cx, rise_y)
-            p.scale(ps, ps)
-            p.translate(-cx, -rise_y)
-            draw_layer(self._pearl)
-            p.restore()
-
-            # 珍珠的状态色辉光（跟灯联动）
-            # ⚠️ 辉光只在珍珠【外圈】铺，中心必须让它透明，
-            # 否则蓝光会把白珍珠染成蓝球（2026-11-05 实测踩到）。
-            if self._glow_alpha > 0.02:
-                pr = size * 0.17 * ps
-                gcx = left + (self._pearl.nx + self._pearl.nw / 2.0) * canvas_size
-                gcy = top + (self._pearl.ny + self._pearl.nh / 2.0) * canvas_size
-                outer = pr * 2.1
-                grad = QRadialGradient(gcx, gcy, outer)
-                # 0~0.42 完全透明（珍珠本体区），之后才起光
-                grad.setColorAt(0.00, QColor(self._glow.red(), self._glow.green(), self._glow.blue(), 0))
-                grad.setColorAt(0.42, QColor(self._glow.red(), self._glow.green(), self._glow.blue(), 0))
-                for at, a in ((0.62, 0.26), (0.82, 0.10), (1.0, 0.0)):
-                    c = QColor(self._glow)
-                    c.setAlphaF(max(0.0, min(1.0, a * self._glow_alpha)))
-                    grad.setColorAt(at, c)
-                p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(QBrush(grad))
-                p.drawEllipse(QRectF(gcx - outer, gcy - outer, outer * 2, outer * 2))
-
+        frame = frames[max(0, min(len(frames) - 1, self._idx))]
+        p.save()
+        p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, False)
+        p.drawImage(
+            QRectF(cx - size / 2.0, cy - size / 2.0, size, size),
+            frame,
+            QRectF(0, 0, frame.width(), frame.height()),
+        )
         p.restore()

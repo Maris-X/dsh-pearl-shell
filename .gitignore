@@ -1,5 +1,7 @@
 # ── 构建产物（体积大、可重新生成，不进仓库）─────────────────────────
 desktop-pet/dist/
+desktop-pet/dist_new/
+desktop-pet/dist_prev_*/
 desktop-pet/build/
 *.exe
 *.dll

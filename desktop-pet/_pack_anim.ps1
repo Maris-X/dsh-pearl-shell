@@ -26,4 +26,13 @@ foreach ($f in $keep) {
         Write-Host ("  MISSING: " + $f)
     }
 }
+
+# Sequence frames (plan A): copy the whole frames tree recursively.
+$framesSrc = Join-Path $srcAnim 'frames'
+if (Test-Path -LiteralPath $framesSrc) {
+    Copy-Item -LiteralPath $framesSrc -Destination $dstAnim -Recurse -Force
+    Write-Host ("  anim/frames copied")
+} else {
+    Write-Host ("  MISSING: frames")
+}
 Write-Host ("anim copied to " + $dstAnim)

@@ -137,17 +137,24 @@ def main() -> int:
             fails.append(f"{size}: 不透明像素贴边 m={m}")
 
         bx0, by0, bx1, by1 = shell_bounds(img)
-        ok_inside = True
+        ok_inside = False
         if bx1 >= 0:
-            # 贝壳包围盒的四个角都必须在圆内（留 2px 容差给描边）
+            # 逐个贝壳像素判断到圆心距离。包围盒四角对扇形轮廓太苛刻，
+            # 会把本来在圆内的贝壳误判成越界。
             import math as _m
 
-            for px, py in ((bx0, by0), (bx1, by0), (bx0, by1), (bx1, by1)):
-                if _m.hypot(px - cx, py - cy) > ball_r + 2:
-                    ok_inside = False
+            worst = 0.0
+            for yy in range(by0, by1 + 1):
+                for xx in range(bx0, bx1 + 1):
+                    c = img.pixelColor(xx, yy)
+                    if c.alpha() < 120:
+                        continue
+                    r, g, b = c.red(), c.green(), c.blue()
+                    if b > g + 25 and r > g + 10:
+                        worst = max(worst, _m.hypot(xx - cx, yy - cy))
+            ok_inside = worst <= ball_r + 2
         else:
             fails.append(f"{size}: 找不到贝壳像素")
-            ok_inside = False
 
         status = "OK" if (ok_clip and ok_inside) else "FAIL"
         if status == "FAIL":

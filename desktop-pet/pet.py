@@ -589,14 +589,16 @@ class WhaleBall(QWidget):
         # ── 2) 圆形球体白底 ──
         shell.draw_ball_face(p, cx, cy, ball_r)
 
-        # ── 3) 珍珠蚌：素材驱动的分层动画 ──
-        # 素材在 anim/ 目录（plot 图 + meta.json），换素材不用改代码。
+        # ── 3) 珍珠蚌：预生成的序列帧（方案 A）──
+        # 开合全部离线烘成帧，运行时不拉伸/不重绘珍珠，只按帧贴图。
         if self._shell_anim is not None and self._shell_anim.ready:
-            self._shell_anim.set_glow(accent, lamp_alpha)
+            # 序列帧内部已经留好 10% 白边，这里直接按球体直径贴图。
+            # 关掉“珍珠显示状态颜色”时给白珍珠帧，开关才有实际作用。
+            pearl_color = accent if self.cfg.show_lamp else QColor(255, 255, 255)
+            pearl_alpha = lamp_alpha if self.cfg.show_lamp else 1.0
+            self._shell_anim.set_glow(pearl_color, pearl_alpha)
             self._shell_anim.set_open(self._open_ratio)
-            # 像素画按「格子整数倍」缩放最清晰：先算出可用边长，再对齐到格
-            art_size = content * 0.94
-            self._shell_anim.draw(p, cx, cy, art_size)
+            self._shell_anim.draw(p, cx, cy, content)
         else:
             # 素材缺失时退回代码绘制的贝壳（保证还能看，不至于空白）
             shell.draw_shell(p, cx, cy, ball_r, self._open_ratio, accent, lamp_alpha)
