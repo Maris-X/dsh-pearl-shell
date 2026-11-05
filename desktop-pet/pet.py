@@ -614,34 +614,8 @@ class WhaleBall(QWidget):
                 shimmer_phase=self._shimmer_phase,
             )
 
-        # 进度数字：圆形球体里没有「底部空档」了（会被蚌挡住），
-        # 改成右下角一个小圆徽标，压在半透明底上，看的清也不挡蚌。
-        if prog:
-            done, total_n = prog
-            badge_r = max(6.0, content * 0.15)
-            bx = cx + ball_r * 0.62
-            by = cy + ball_r * 0.62
-            p.save()
-            p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-            p.setPen(Qt.PenStyle.NoPen)
-            bg = QColor(0xFF, 0xFF, 0xFF, 232)
-            p.setBrush(bg)
-            p.drawEllipse(QPointF(bx, by), badge_r, badge_r)
-            p.setPen(QPen(QColor(0x8B, 0x63, 0xC4, 210), max(0.8, badge_r * 0.12)))
-            p.setBrush(Qt.BrushStyle.NoBrush)
-            p.drawEllipse(QPointF(bx, by), badge_r, badge_r)
-
-            p.setPen(QColor(0x4A, 0x2E, 0x77, 240))
-            f = QFont()
-            f.setPointSizeF(max(4.5, badge_r * 0.98))
-            f.setBold(True)
-            p.setFont(f)
-            p.drawText(
-                QRectF(bx - badge_r, by - badge_r, badge_r * 2, badge_r * 2),
-                Qt.AlignmentFlag.AlignCenter,
-                f"{done}/{total_n}",
-            )
-            p.restore()
+        # 进度数字徽标已于 2026-11-05 按主人要求移除：
+        # 右下角那个 "0/6" 圆徽标和圆球视觉不协调，进度只保留外圈进度环。
 
     def _shadow_pad(self) -> float:
         """白底到窗口边的留白（像素）。
