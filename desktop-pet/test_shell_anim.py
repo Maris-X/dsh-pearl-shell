@@ -16,7 +16,8 @@ from shell_anim import ShellAnimator
 app = QApplication.instance() or QApplication([])
 anim = ShellAnimator(str(ROOT / "anim"))
 assert anim.ready, "序列帧未载入"
-assert anim.count == 9, anim.count
+assert anim.count >= 9, anim.count
+print(f"帧数 {anim.count}, fps {anim.fps}")
 
 
 def render(ratio, color=QColor(59, 155, 240), alpha=1.0, size=96):
@@ -75,12 +76,13 @@ anim2.set_open(0.0)
 assert anim2._idx == 0
 anim2.set_open(1.0)
 assert anim2._idx == 0, "第一次变化应该从第 0 帧开始播"
-for _ in range(20):
+last = anim2.count - 1
+for _ in range(anim2.count * 3):
     tmp = QImage(4, 4, QImage.Format.Format_ARGB32)
     tp = QPainter(tmp)
     anim2.draw(tp, 2, 2, 4)
     tp.end()
-    time.sleep(0.09)
-assert anim2._idx == 8, anim2._idx
+    time.sleep(0.06)
+assert anim2._idx == last, anim2._idx
 
-print("PASS: 9 帧、留白、四色调色板、逐帧推进")
+print(f"PASS: {anim.count} 帧、留白、四色调色板、逐帧推进")

@@ -35,6 +35,15 @@ Thumbs.db
 desktop.ini
 .DS_Store
 
+# ── 3D 建模产物（.blend / 渲染图 / 纹理，体积大且非运行时依赖）────────────
+# 源码脚本留着，产物不进库
+desktop-pet/blender3d/renders/
+desktop-pet/blender3d/textures/
+desktop-pet/blender3d/*.blend
+desktop-pet/blender3d/*.blend1
+desktop-pet/blender3d/project/
+desktop-pet/blender3d/_*.log
+
 # ── 设计与预览临时产物（只给主人看，不入库）──────────────────────────
 _design/
 desktop-pet/_preview_*.png
@@ -46,3 +55,4 @@ desktop-pet/_runtime_*.png
 desktop-pet/_build*.log
 _live_*.png
 _screen*.png
+_docs/
