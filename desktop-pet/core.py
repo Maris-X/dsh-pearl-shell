@@ -155,6 +155,19 @@ class ShellState:
         s = (math.sin(self._lamp_phase * 2.0 * math.pi - math.pi / 2.0) + 1.0) / 2.0
         return 0.30 + 0.70 * s
 
+    @staticmethod
+    def is_steady(state: str) -> bool:
+        """该状态是否「常亮」（周期 0，不闪烁）。
+
+        2026-11-15：珍珠辉光要区分两种状态——
+          · 常亮（IDLE/SUCCESS 绿、ERROR 红、DISCONNECTED）：珍珠固定一档亮度，
+            不呼吸，外圈光晕也恒定；
+          · 闪烁（THINKING/WORKING 蓝、WAITING 橙）：珍珠呼吸，外圈光晕跟着呼吸同频。
+        桌面球（pet.py）与设置页预览（preview_ui.py）共用这一份判定，
+        避免两边对同一状态给出不同表现。
+        """
+        return LAMP_RULES.get(state, LAMP_RULES["DISCONNECTED"])[1] <= 0
+
     def rewind_idle(self, minutes: float = 11.0) -> None:
         """把最后活跃时间往前拨，用于预览「10 分钟后自动合上」。"""
         self._last_active_at = time.monotonic() - minutes * 60.0

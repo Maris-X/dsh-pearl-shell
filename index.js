@@ -4,7 +4,7 @@
  * 职责：把 DSH 的 `session/event` 事件流翻译成
  *   IDLE / THINKING / WORKING / WAITING / SUCCESS / ERROR / DISCONNECTED
  * 七个状态 + 中文提示文案，并对外暴露两个本地只读调试接口：
- *   GET   /plugins/dsh-whale-ball/state   —— 调试快照（供网页版悬浮球轮询）
+ *   GET   /plugins/dsh-whale-ball/state   —— 调试快照（供设置页与桌面球轮询）
  *   GET   /plugins/dsh-whale-ball/config  —— 当前配置
  *   PATCH /plugins/dsh-whale-ball/config  —— 改配置（只允许白名单键）
  *
@@ -610,22 +610,9 @@ export const Config = z
 		soundOnSuccess: v(z.boolean().default(true)).description("任务完成时响一下"),
 		soundOnError: v(z.boolean().default(true)).description("出错时响一下"),
 		soundOnWaiting: v(z.boolean().default(true)).description("等待主人确认时响一下"),
-		progressEnabled: v(z.boolean().default(true)).description("显示任务进度"),
-		bubbleEnabled: v(z.boolean().default(true)).description("显示气泡文案"),
-		bubbleTtlMs: v(z.number().min(1000).max(60000).step(500).default(6000)).description("气泡停留时长（毫秒）"),
 		activeWindowMs: v(z.number().min(0).max(3600000).step(1000).default(DEFAULT_ACTIVE_WINDOW_MS)).description("完成后仍显示几分钟（0=结束即回静息）"),
 		includeSubagents: v(z.boolean().default(false)).description("把子代理会话也算进来"),
 		debugLog: v(z.boolean().default(true)).description("保留最近 100 条事件调试日志"),
-		position: v(
-			z.union([
-				z.const("right-bottom").description("右下角"),
-				z.const("left-bottom").description("左下角"),
-				z.const("right-top").description("右上角"),
-				z.const("left-top").description("左上角")
-			]).default("right-bottom")
-		).description("悬浮球停靠位置"),
-		// ── 网页内悬浮球（浏览器页面里那个）──
-		webBallEnabled: v(z.boolean().default(true)).description("在 DSH 页面内显示悬浮球"),
 		// ── 桌面悬浮球（独立 exe，浮在所有窗口之上）──
 		petEnabled: v(z.boolean().default(true)).description("显示桌面悬浮球（独立小程序）"),
 		petSize: v(z.number().min(28).max(256).step(2).default(96)).description("桌面悬浮球大小（像素）"),
@@ -643,14 +630,9 @@ const defaults = Object.freeze({
 	soundOnSuccess: true,
 	soundOnError: true,
 	soundOnWaiting: true,
-	progressEnabled: true,
-	bubbleEnabled: true,
-	bubbleTtlMs: 6000,
 	activeWindowMs: DEFAULT_ACTIVE_WINDOW_MS,
 	includeSubagents: false,
 	debugLog: true,
-	position: "right-bottom",
-	webBallEnabled: true,
 	petEnabled: true,
 	petSize: 96,
 	petShowLamp: true,
@@ -1106,7 +1088,7 @@ function mount(ctx, config = {}) {
 				board.push(kind, {
 					title: view.title,
 					detail: view.detail,
-					progress: config$.progressEnabled === false ? null : view.progress,
+					progress: view.progress,
 					snapshot: view
 				});
 			} catch (error) {

@@ -35,4 +35,45 @@ if (Test-Path -LiteralPath $framesSrc) {
 } else {
     Write-Host ("  MISSING: frames")
 }
+
+# HD pre-generated frames (Mitchell + local contrast boost, exact physical px).
+# Runtime prefers anim/hd over anim/frames when present; missing hd just falls
+# back to the old path, so this copy is optional but strongly recommended.
+$hdSrc = Join-Path $srcAnim 'hd'
+if (Test-Path -LiteralPath $hdSrc) {
+    $hdDst = Join-Path $dstAnim 'hd'
+    if (Test-Path -LiteralPath $hdDst) { Remove-Item -LiteralPath $hdDst -Recurse -Force }
+    Copy-Item -LiteralPath $hdSrc -Destination $hdDst -Recurse -Force
+    $n = (Get-ChildItem -LiteralPath $hdDst -Recurse -File -Filter *.png).Count
+    Write-Host ("  anim/hd copied (" + $n + " png)")
+} else {
+    Write-Host ("  anim/hd absent (will fall back to frames)")
+}
+
+# Breathing glow layer (v18): 40-frame loop played while the shell is fully open.
+# Frame count differs from the 25-frame open/close sequence, so it lives in its
+# own directory; the player reads it via _load_breath_set. Absent = no breathing.
+$breathSrc = Join-Path $srcAnim 'breath'
+if (Test-Path -LiteralPath $breathSrc) {
+    $breathDst = Join-Path $dstAnim 'breath'
+    if (Test-Path -LiteralPath $breathDst) { Remove-Item -LiteralPath $breathDst -Recurse -Force }
+    Copy-Item -LiteralPath $breathSrc -Destination $breathDst -Recurse -Force
+    $n = (Get-ChildItem -LiteralPath $breathDst -Recurse -File -Filter *.png).Count
+    Write-Host ("  anim/breath copied (" + $n + " png)")
+} else {
+    Write-Host ("  anim/breath absent (no breathing layer)")
+}
+
+# Sparkle sprite (v18 random sparks): a single small PNG drawn at runtime.
+# Absent = breathing still works, just no sparks.
+$sparkleSrc = Join-Path $srcAnim 'sparkle'
+if (Test-Path -LiteralPath $sparkleSrc) {
+    $sparkleDst = Join-Path $dstAnim 'sparkle'
+    if (Test-Path -LiteralPath $sparkleDst) { Remove-Item -LiteralPath $sparkleDst -Recurse -Force }
+    Copy-Item -LiteralPath $sparkleSrc -Destination $sparkleDst -Recurse -Force
+    $n = (Get-ChildItem -LiteralPath $sparkleDst -Recurse -File -Filter *.png).Count
+    Write-Host ("  anim/sparkle copied (" + $n + " png)")
+} else {
+    Write-Host ("  anim/sparkle absent (no sparks)")
+}
 Write-Host ("anim copied to " + $dstAnim)

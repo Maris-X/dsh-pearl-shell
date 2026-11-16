@@ -20,9 +20,8 @@ import urllib.request
 
 EXPECTED_KEYS = [
     "enabled", "soundEnabled", "soundVolume", "soundOnSuccess", "soundOnError",
-    "soundOnWaiting", "progressEnabled", "bubbleEnabled", "bubbleTtlMs",
-    "includeSubagents", "debugLog", "position",
-    "webBallEnabled", "petEnabled", "petSize", "petShowLamp",
+    "soundOnWaiting", "activeWindowMs", "includeSubagents", "debugLog",
+    "petEnabled", "petSize", "petShowLamp",
     "petShowProgress", "petShowBubble", "petSoundEnabled",
 ]
 

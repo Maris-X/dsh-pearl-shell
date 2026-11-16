@@ -1,0 +1,120 @@
+{
+  "closed": {
+    "bbox": [
+      55,
+      45,
+      712,
+      498
+    ],
+    "w": 658,
+    "h": 454,
+    "aspect_w_over_h": 1.449339207048458,
+    "aspect_h_over_w": 0.6899696048632219,
+    "margin_left": 0.07161458333333333,
+    "margin_right": 0.07161458333333333,
+    "margin_top": 0.05859375,
+    "margin_bottom": 0.3502604166666667,
+    "hole_pixels": 0,
+    "centre_over_sides": 1.0466916965902417,
+    "darkest_central_ratio": 0.8686824437632024,
+    "darkest_column_ratio": 0.6028780844674838
+  },
+  "half": {
+    "bbox": [
+      55,
+      45,
+      712,
+      559
+    ],
+    "w": 658,
+    "h": 515,
+    "aspect_w_over_h": 1.2776699029126213,
+    "aspect_h_over_w": 0.7826747720364742,
+    "margin_left": 0.07161458333333333,
+    "margin_right": 0.07161458333333333,
+    "margin_top": 0.05859375,
+    "margin_bottom": 0.2708333333333333,
+    "hole_pixels": 0,
+    "centre_over_sides": 1.0227049268630655,
+    "darkest_central_ratio": 0.9700491834152913,
+    "darkest_column_ratio": 0.7579084732783281
+  },
+  "open": {
+    "bbox": [
+      55,
+      45,
+      712,
+      721
+    ],
+    "w": 658,
+    "h": 677,
+    "aspect_w_over_h": 0.9719350073855244,
+    "aspect_h_over_w": 1.0288753799392096,
+    "margin_left": 0.07161458333333333,
+    "margin_right": 0.07161458333333333,
+    "margin_top": 0.05859375,
+    "margin_bottom": 0.059895833333333336,
+    "hole_pixels": 0,
+    "centre_over_sides": 1.0881411743336233,
+    "darkest_central_ratio": 0.9311048963372488,
+    "darkest_column_ratio": 0.8186062586150236
+  },
+  "pearl_angles": [
+    {
+      "deg": 0,
+      "pearl_pixels": 0,
+      "violation_pixels": 0
+    },
+    {
+      "deg": 10,
+      "pearl_pixels": 0,
+      "violation_pixels": 0
+    },
+    {
+      "deg": 20,
+      "pearl_pixels": 0,
+      "violation_pixels": 0
+    },
+    {
+      "deg": 30,
+      "pearl_pixels": 0,
+      "violation_pixels": 0
+    },
+    {
+      "deg": 40,
+      "pearl_pixels": 0,
+      "violation_pixels": 0
+    },
+    {
+      "deg": 50,
+      "pearl_pixels": 0,
+      "violation_pixels": 0
+    },
+    {
+      "deg": 60,
+      "pearl_pixels": 148,
+      "violation_pixels": 0
+    },
+    {
+      "deg": 70,
+      "pearl_pixels": 1811,
+      "violation_pixels": 0
+    },
+    {
+      "deg": 80,
+      "pearl_pixels": 4184,
+      "violation_pixels": 0
+    },
+    {
+      "deg": 90,
+      "pearl_pixels": 6843,
+      "violation_pixels": 0
+    }
+  ],
+  "sheet": "E:\\DSH_Chat\\DSH_Common\\whale-ball\\desktop-pet\\blender3d_v2\\renders\\v6_white_three_states.png",
+  "evidence": "E:\\DSH_Chat\\DSH_Common\\whale-ball\\desktop-pet\\blender3d_v2\\renders\\v6_white_structure_check.png",
+  "frontview": "E:\\DSH_Chat\\DSH_Common\\whale-ball\\desktop-pet\\blender3d_v2\\renders\\v6_frontview_reference.png",
+  "anim": "E:\\DSH_Chat\\DSH_Common\\whale-ball\\desktop-pet\\blender3d_v2\\renders\\v6_opening_sequence.png",
+  "parts": "E:\\DSH_Chat\\DSH_Common\\whale-ball\\desktop-pet\\blender3d_v2\\renders\\v6_parts_split.png",
+  "silhouettes": "E:\\DSH_Chat\\DSH_Common\\whale-ball\\desktop-pet\\blender3d_v2\\renders\\v6_silhouettes.png"
+}

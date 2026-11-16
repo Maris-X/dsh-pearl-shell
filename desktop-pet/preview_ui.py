@@ -128,17 +128,31 @@ class ShellPreview(QWidget):
         alpha = self._lamp_alpha()
         accent = QColor(*self._shell.color)
 
+        # 与桌面球同一套辉光编排：常亮状态不呼吸，闪烁状态呼吸、外圈光晕同频。
+        try:
+            dpr = float(p.device().devicePixelRatio())
+        except Exception:
+            dpr = 1.0
+        phys = max(1, int(round(content * (dpr if dpr > 0 else 1.0))))
+
+        glow_a = alpha
+        anim = self._shell_anim
+        if anim is not None and anim.ready:
+            pearl_color = accent if self._show_glow else QColor(255, 255, 255)
+            pearl_alpha = alpha if self._show_glow else 1.0
+            anim.set_glow(pearl_color, pearl_alpha)
+            anim.set_open(self._shell.open_ratio)
+            anim.set_steady(ShellState.is_steady(self._state))
+            if self._show_glow:
+                glow_a = anim.glow_alpha(alpha, phys)
+
         if self._show_glow:
-            art.draw_glow(p, accent, alpha, cx, cy, total / 2.0)
+            art.draw_glow(p, accent, glow_a, cx, cy, total / 2.0)
 
         shell.draw_ball_face(p, cx, cy, ball_r)
         # 与桌面球同一套预生成序列帧（没素材时退回代码绘制版）
-        if self._shell_anim is not None and self._shell_anim.ready:
-            pearl_color = accent if self._show_glow else QColor(255, 255, 255)
-            pearl_alpha = alpha if self._show_glow else 1.0
-            self._shell_anim.set_glow(pearl_color, pearl_alpha)
-            self._shell_anim.set_open(self._shell.open_ratio)
-            self._shell_anim.draw(p, cx, cy, content)
+        if anim is not None and anim.ready:
+            anim.draw(p, cx, cy, content)
         else:
             shell.draw_shell(p, cx, cy, ball_r, self._shell.open_ratio, accent, alpha)
 

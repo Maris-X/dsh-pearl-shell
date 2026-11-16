@@ -499,25 +499,43 @@ class WhaleBall(QWidget):
         lamp_rgb = self._shell.color
         accent = QColor(lamp_rgb[0], lamp_rgb[1], lamp_rgb[2])
 
+        # 球的物理像素直径：珍珠取帧和光晕呼吸相位都用这一个值，保证同频。
+        try:
+            dpr = float(p.device().devicePixelRatio())
+        except Exception:
+            dpr = 1.0
+        phys = max(1, int(round(content * (dpr if dpr > 0 else 1.0))))
+
+        # 常亮状态（IDLE/SUCCESS 绿、ERROR 红）= 不呼吸；闪烁状态（蓝/橙）= 呼吸。
+        # 2026-11-15：珍珠呼吸和外圈光晕必须共用同一条曲线，否则「各闪各的」。
+        # 先把珍珠的色/开合喂给播放器，再算光晕 —— 这样光晕和珍珠用的是
+        # 同一帧、同一调色板的相位，不会出现「换色那一帧错位」。
+        anim = self._shell_anim
+        glow_a = lamp_alpha
+        if anim is not None and anim.ready:
+            pearl_color = accent if self.cfg.show_lamp else QColor(255, 255, 255)
+            pearl_alpha = lamp_alpha if self.cfg.show_lamp else 1.0
+            anim.set_glow(pearl_color, pearl_alpha)
+            anim.set_open(self._shell.open_ratio)
+            anim.set_steady(ShellState.is_steady(state))
+            if self.cfg.show_lamp:
+                # 只影响外圈光晕；珍珠亮度仍走 lamp_alpha（保持 normal/dim 判定）
+                glow_a = anim.glow_alpha(lamp_alpha, phys)
+
         # ── 1) 状态色光晕：中心实、往外渐隐到 100% 透明 ──
         # 半径取到窗口边界，alpha 在边界前已降到 0，不会被窗口切出硬边。
         # 「显示状态光晕」开关关掉时这层不画，但珍珠该亮还是亮（状态还得看得出来）。
         if self.cfg.show_lamp:
-            art.draw_glow(p, accent, lamp_alpha, cx, cy, total / 2.0)
+            art.draw_glow(p, accent, glow_a, cx, cy, total / 2.0)
 
         # ── 2) 圆形球体白底 ──
         shell.draw_ball_face(p, cx, cy, ball_r)
 
         # ── 3) 珍珠蚌：预生成的序列帧（方案 A）──
         # 开合全部离线烘成帧，运行时不拉伸/不重绘珍珠，只按帧贴图。
-        if self._shell_anim is not None and self._shell_anim.ready:
+        if anim is not None and anim.ready:
             # 序列帧内部已经留好 10% 白边，这里直接按球体直径贴图。
-            # 关掉“珍珠显示状态颜色”时给白珍珠帧，开关才有实际作用。
-            pearl_color = accent if self.cfg.show_lamp else QColor(255, 255, 255)
-            pearl_alpha = lamp_alpha if self.cfg.show_lamp else 1.0
-            self._shell_anim.set_glow(pearl_color, pearl_alpha)
-            self._shell_anim.set_open(self._shell.open_ratio)
-            self._shell_anim.draw(p, cx, cy, content)
+            anim.draw(p, cx, cy, content)
         else:
             # 素材缺失时退回代码绘制的贝壳（保证还能看，不至于空白）
             shell.draw_shell(p, cx, cy, ball_r, self._shell.open_ratio, accent, lamp_alpha)

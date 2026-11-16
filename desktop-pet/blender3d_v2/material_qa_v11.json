@@ -1,0 +1,35 @@
+{
+ "stats": {
+  "closed": {
+   "mean": 0.4553,
+   "p1": 0.1569,
+   "p99": 0.7457,
+   "sat_mean": 0.4366,
+   "clipped_pct": 0.0,
+   "black_pct": 0.0
+  },
+  "half": {
+   "mean": 0.4905,
+   "p1": 0.167,
+   "p99": 0.7706,
+   "sat_mean": 0.4207,
+   "clipped_pct": 0.0,
+   "black_pct": 0.0
+  },
+  "open": {
+   "mean": 0.6058,
+   "p1": 0.139,
+   "p99": 0.9487,
+   "sat_mean": 0.3388,
+   "clipped_pct": 0.0,
+   "black_pct": 0.0
+  }
+ },
+ "files": {
+  "three_states": "E:\\DSH_Chat\\DSH_Common\\whale-ball\\desktop-pet\\blender3d_v2\\renders\\v11_white_three_states.png",
+  "check96": "E:\\DSH_Chat\\DSH_Common\\whale-ball\\desktop-pet\\blender3d_v2\\renders\\v11_96px_check.png",
+  "before_after": "E:\\DSH_Chat\\DSH_Common\\whale-ball\\desktop-pet\\blender3d_v2\\renders\\v11_before_after.png",
+  "on_white": "E:\\DSH_Chat\\DSH_Common\\whale-ball\\desktop-pet\\blender3d_v2\\renders\\v11_on_white.png",
+  "on_dark": "E:\\DSH_Chat\\DSH_Common\\whale-ball\\desktop-pet\\blender3d_v2\\renders\\v11_on_dark.png"
+ }
+}

@@ -43,7 +43,10 @@
 - `SOUND_STATES` 状态 → 提示音种类映射，以及「同一 session 重复进入同一状态不重复计数」的跃迁判定（`CompanionReducer#handle` 的 `transition` 返回值）。
 - `StateBoard`：`soundSeq` 单调序号、`events` 环形缓冲（最新在前，上限 50）、`log` 调试行（`HH:MM:SS <event.type> -> <STATE>`，上限 100）。
 - `GET /plugins/dsh-whale-ball/state` 调试快照端点，以及 `debugLog` 为假时清空 `log`、总开关关闭时仍返回 `{ok:true}` 且 `state` 为 `IDLE` 的行为。
-- `Config` 的 12 个键与默认值（`soundVolume 0.6`、`bubbleTtlMs 6000`、`debugLog true`、`position "right-bottom"` 等）。
+- `Config` 的 15 个键与默认值（`soundVolume 0.6`、`debugLog true`、`activeWindowMs 300000`、`petSize 96` 等）。
+  2026-11-15：删除了页面内悬浮球（网页版悬浮球）相关的 5 个键 ——
+  `progressEnabled` / `bubbleEnabled` / `bubbleTtlMs` / `position` / `webBallEnabled`。
+  `petShowProgress` / `petShowBubble` 是**桌面球**的独立开关，与此无关，保留。
 - `unwrapConfig` / `publicConfig`：处理宿主 0.2.1-rc.1 的 `volatile` 包装。
 
 宿主 `settings.register` 在 0.2.1-rc.1 已不存在（服务名为 `settings`，类为 `SettingsForms`），因此本插件用 `ctx.settings?.register?.(…) ?? localSettingsScope(base)` 做兜底，并在 `settings.watch` 不存在时依靠本地 `emit()` 通知自身订阅者。

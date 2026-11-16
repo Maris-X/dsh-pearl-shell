@@ -1,0 +1,33 @@
+{
+ "version": "v18-all",
+ "colors": [
+  "blue",
+  "green",
+  "orange",
+  "red"
+ ],
+ "algorithm": "Mitchell to 73px + center-paste to 105px + contrast 0.70 + Bayer4x4",
+ "size": 105,
+ "align_px": 73,
+ "dim_factor": 0.62,
+ "stars": "runtime",
+ "counts": {
+  "blue": {
+   "A": 25,
+   "B": 40
+  },
+  "green": {
+   "A": 25,
+   "B": 40
+  },
+  "orange": {
+   "A": 25,
+   "B": 40
+  },
+  "red": {
+   "A": 25,
+   "B": 40
+  }
+ },
+ "note": "星辉由运行时生成；B 层呼吸 40 帧，A 层开合 25 帧"
+}

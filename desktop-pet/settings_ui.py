@@ -35,6 +35,11 @@ import art
 from core import LAMP_RULES, STATE_LABEL, PetConfig, config_path
 from preview_ui import PreviewPanel
 
+# 设置页里预览球的固定尺寸（逻辑像素）。
+# 刻意**不跟随**「悬浮球大小」：那个值可调 28~256，跟着变会把窗口撑大再缩回，
+# 控件跟着跳位。预览的职责是看状态色和动画，不是量尺寸。
+PREVIEW_BALL_SIZE = 96
+
 
 class SettingsDialog(QDialog):
     def __init__(self, cfg: PetConfig, client, parent: QWidget | None = None) -> None:
@@ -72,8 +77,6 @@ class SettingsDialog(QDialog):
         self.sp_size.setSuffix(" px")
         self.sp_size.setValue(int(cfg.ball_size or 96))
         f1.addRow("悬浮球大小", self.sp_size)
-        # 拖动尺寸时预览跟着变，直观看到这个尺寸下贝壳的清晰度
-        self.sp_size.valueChanged.connect(self._on_size_preview)
         root.addWidget(gb_show)
 
         # ── 提示音 ──
@@ -116,12 +119,15 @@ class SettingsDialog(QDialog):
         # ── 状态预览（2026-11-05 主人要求）──
         # 用和桌面球完全同一套绘制代码渲染，所见即所得；
         # 可以手动切状态、模拟进度、一键走完一轮任务看动画。
+        #
+        # 2026-11-15 修 BUG：预览尺寸原本跟着「悬浮球大小」联动，
+        # 拖尺寸滑块时预览变大会把整个设置窗口撑大、控件全部位移，看着像跳变。
+        # 现在预览固定成一个尺寸，只表达「状态与动画」，不表示实际球径。
         gb_prev = QGroupBox("状态预览（模拟 harness 工作状态）")
         v_prev = QVBoxLayout(gb_prev)
-        self.preview = PreviewPanel(ball_size=max(96, int(cfg.ball_size or 96)))
+        self.preview = PreviewPanel(ball_size=PREVIEW_BALL_SIZE)
         self.preview.view.set_show_glow(bool(cfg.show_lamp))
         self.preview.view.set_show_progress(bool(cfg.show_progress))
-        self.preview.view.set_ball_size(max(48, int(cfg.ball_size or 96)))
         v_prev.addWidget(self.preview)
         root.addWidget(gb_prev)
 
@@ -162,11 +168,12 @@ class SettingsDialog(QDialog):
             pass
 
     def _on_size_preview(self, value: int) -> None:
-        """球径改动时同步预览尺寸（预览本身有最小尺寸，太小的按最小显示）。"""
-        try:
-            self.preview.view.set_ball_size(max(48, int(value)))
-        except Exception:
-            pass
+        """（已停用）球径不再联动预览。
+
+        2026-11-15：主人要求预览不跟随「悬浮球大小」。
+        保留这个方法只为兼容旧调用点，实际是空操作。
+        """
+        return
 
     def _refresh_debug(self) -> None:
         try:
