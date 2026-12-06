@@ -1,6 +1,6 @@
 {
   "name": "dsh-pearl-shell",
-  "version": "0.2.1",
+  "version": "1.0.0",
   "private": true,
   "description": "珍珠贝悬浮球：把 DSH 会话事件翻译成 THINKING/WORKING/WAITING/SUCCESS/ERROR 状态与中文提示文案，并暴露本地调试接口。",
   "keywords": [

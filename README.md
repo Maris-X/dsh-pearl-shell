@@ -45,7 +45,7 @@
 | 产物 | 说明 | 从哪里拿 |
 | :--- | :--- | :--- |
 | **插件本体** | `index.js` / `client.js` / `cordis.patch.yml`，几十 KB | 本仓库（`main` 分支） |
-| **桌面球** | `dsh-pearl-shell-v0.2.1-win64.zip`，解压即用，不用装 Python | [Releases](https://github.com/Maris-X/dsh-pearl-shell/releases/latest) |
+| **桌面球** | `dsh-pearl-shell-v1.0.0-win64.zip`，解压即用，不用装 Python | [Releases](https://github.com/Maris-X/dsh-pearl-shell/releases/latest) |
 | **源码** | 桌面球的 Python 源码 + 动画素材 | 本仓库 `desktop-pet/` |
 
 > 为什么分两处：桌面球是 75 MB 的 PyInstaller 产物，塞进 git 会让仓库变成几百 MB；
@@ -86,7 +86,7 @@ github:Maris-X/dsh-pearl-shell
 ### 第二步：把桌面球放进 dist 目录
 
 下载 [最新 Release](https://github.com/Maris-X/dsh-pearl-shell/releases/latest) 里的
-`dsh-pearl-shell-v0.2.1-win64.zip`，解压出来的 `DSH珍珠贝悬浮球\` 整个文件夹放到：
+`dsh-pearl-shell-v1.0.0-win64.zip`，解压出来的 `DSH珍珠贝悬浮球\` 整个文件夹放到：
 
 ```
 <你的 DSH 安装目录>\profiles\<profile>\vendor\dsh-pearl-shell\desktop-pet\dist\
@@ -104,7 +104,7 @@ github:Maris-X/dsh-pearl-shell
 $dshHome = "E:\DSH"
 $dst = "$dshHome\profiles\desktop\vendor\dsh-pearl-shell\desktop-pet\dist"
 New-Item -ItemType Directory -Force $dst | Out-Null
-Invoke-WebRequest "https://github.com/Maris-X/dsh-pearl-shell/releases/latest/download/dsh-pearl-shell-v0.2.1-win64.zip" -OutFile "$env:TEMP\pearl.zip"
+Invoke-WebRequest "https://github.com/Maris-X/dsh-pearl-shell/releases/latest/download/dsh-pearl-shell-v1.0.0-win64.zip" -OutFile "$env:TEMP\pearl.zip"
 Expand-Archive "$env:TEMP\pearl.zip" -DestinationPath $dst -Force
 ```
 

@@ -13,7 +13,7 @@ body:
     attributes:
       label: 插件版本
       description: 在 DSH 设置页「珍珠贝悬浮球」分组底部，或 `package.json` 的 version 字段
-      placeholder: "例如 0.2.1"
+      placeholder: "例如 1.0.0"
     validations:
       required: true
 
