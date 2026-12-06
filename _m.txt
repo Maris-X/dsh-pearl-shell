@@ -1,0 +1,9 @@
+docs: 面向开源发布整理
+
+- 重写 README：状态/配色表、环境要求、安装三步、配置全表、桌面球交互、构建方式、已知限制
+- 新增 INSTALL.md（安装/构建/排错全过程 + 24 个配置键全表）
+- 新增 LICENSE（BSD-3-Clause）与 CHANGELOG.md
+- 新增 docs/images/states.png（真实绘制路径渲染的状态图）
+- 内部文档（交接笔记/验收报告/溯源/测试夹具）归到 docs/dev/，加说明页
+- HOST-CONTRACT.md（DSH 宿主内部机制笔记）移出仓库，不随开源分发
+- _gen_sounds.py 去掉写死的本机路径，改成命令行参数 + $FFMPEG/PATH 查找

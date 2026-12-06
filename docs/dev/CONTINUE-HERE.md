@@ -239,7 +239,7 @@ E:\DSH\profiles\desktop\.dsh-market\state.json
 | 修复日志 | `pearl-shell\修复日志\` |
 | **待修复 BUG 清单** | `pearl-shell\待修复BUG\BUG清单.md` ← 主人随时补充 |
 | 本次复现脚本/证据 | `pearl-shell\desktop-pet\repro\` |
-| 桌面端总排查记录 | `C:\Users\zsh18\Desktop\珍珠贝悬浮球插件-问题排查记录.md` |
+| 桌面端总排查记录 | 作者桌面上的《珍珠贝悬浮球插件-问题排查记录.md》（未入库） |
 
 **改完源码要拷贝到已安装目录才生效**（`index.js` / `client.js` / `desktop-pet\dist\...`）。
 
