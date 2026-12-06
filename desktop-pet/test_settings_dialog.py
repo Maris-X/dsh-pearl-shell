@@ -43,7 +43,8 @@ def main() -> int:
         dlg.cb_lamp.setChecked(False)
         dlg.cb_lamp.setChecked(True)
         dlg.sp_size.setValue(66)
-        dlg.sp_vol.setValue(0.42)
+        # 2026-12-06 起音量控件从 QDoubleSpinBox(sp_vol) 换成 QSlider(sl_vol)，取值 0~100
+        dlg.sl_vol.setValue(42)
         dlg._refresh_debug()
         print("[OK] 控件读写正常, 当前球径 =", dlg.sp_size.value())
     except Exception:
