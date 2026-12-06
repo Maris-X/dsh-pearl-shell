@@ -56,7 +56,7 @@ curl http://127.0.0.1:<端口>/plugins/dsh-pearl-shell/state
 
 ### 方式 A：用打包好的（推荐给只是试试的人）
 
-1. 去 [Releases](../../releases) 下最新版的 `DSH珍珠贝悬浮球_vX.Y.Z_win64.zip`
+1. 去 [Releases](../../releases) 下最新版的 `dsh-pearl-shell-vX.Y.Z-win64.zip`
 2. 解压到 `...\vendor\dsh-pearl-shell\desktop-pet\dist\DSH珍珠贝悬浮球\`
 3. 重启 DSH（或右键托盘 → 退出后重开）
 
