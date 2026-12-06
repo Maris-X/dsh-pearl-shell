@@ -1,12 +1,12 @@
 /**
- * dsh-pearl-shell —— 珍珠贝悬浮球（宿主侧）。
+ * dsh-shell-floatingball —— 珍珠贝悬浮球（宿主侧）。
  *
  * 职责：把 DSH 的 `session/event` 事件流翻译成
  *   IDLE / THINKING / WORKING / WAITING / SUCCESS / ERROR / DISCONNECTED
  * 七个状态 + 中文提示文案，并对外暴露两个本地只读调试接口：
- *   GET   /plugins/dsh-pearl-shell/state   —— 调试快照（供设置页与桌面球轮询）
- *   GET   /plugins/dsh-pearl-shell/config  —— 当前配置
- *   PATCH /plugins/dsh-pearl-shell/config  —— 改配置（只允许白名单键）
+ *   GET   /plugins/dsh-shell-floatingball/state   —— 调试快照（供设置页与桌面球轮询）
+ *   GET   /plugins/dsh-shell-floatingball/config  —— 当前配置
+ *   PATCH /plugins/dsh-shell-floatingball/config  —— 改配置（只允许白名单键）
  *
  * 状态机与文案改写自 @yunxii/dsh-client-ui-skin-maid-whale-webui v0.1.1（BSD-3-Clause）
  * 的 host 侧逻辑，详见同目录 PROVENANCE.md。本文件是纯手写源码，不含构建产物。
@@ -18,7 +18,7 @@ import { readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const name = "dsh-pearl-shell";
+export const name = "dsh-shell-floatingball";
 
 /**
  * 插件版本号：只认 package.json 这一处，不在这里再写一个常量（会漂）。
@@ -921,8 +921,8 @@ function localSettingsScope(initial) {
 //#endregion
 
 //#region HTTP
-const CONFIG_ENDPOINT = "/plugins/dsh-pearl-shell/config";
-const STATE_ENDPOINT = "/plugins/dsh-pearl-shell/state";
+const CONFIG_ENDPOINT = "/plugins/dsh-shell-floatingball/config";
+const STATE_ENDPOINT = "/plugins/dsh-shell-floatingball/state";
 
 function jsonResponse(res, status, body) {
 	const payload = JSON.stringify(body);
@@ -1166,7 +1166,7 @@ function mount(ctx, config = {}) {
 	// 历史坑（2026-10-17 已纠正，留作教训）：
 	//   早先观察到「启动约 1~3 秒后 /state 变 404」，误判成 profile 重载把路由摘掉了，
 	//   于是改成「不挂析构 + 定时器看门狗硬补注册」。
-	//   真正的原因是 **dshmarket 的禁用清单里躺着 dsh-pearl-shell**：市场在 boot 阶段
+	//   真正的原因是 **dshmarket 的禁用清单里躺着 dsh-shell-floatingball**：市场在 boot 阶段
 	//   调用 setEntryDisabled(name, true) 把整个入口停掉（日志 "plugin kept off"）。
 	//   入口被停 → fiber 被销毁 → 但那个 setInterval 是普通定时器、不随 fiber 销毁，
 	//   于是它一直拿着旧 fiber 的闭包（空 reducer）继续应答 /state。
@@ -1178,14 +1178,14 @@ function mount(ctx, config = {}) {
 	const webServer = typeof ctx.get === "function" ? ctx.get("webServer") : ctx.webServer;
 	const disposers = [];
 	if (webServer === undefined || webServer === null) {
-		logger.warn?.("dsh-pearl-shell: webServer 不可用，本地路由未注册（/state、/config 将不可用）");
+		logger.warn?.("dsh-shell-floatingball: webServer 不可用，本地路由未注册（/state、/config 将不可用）");
 	} else {
 		const registerRoute = (path, handler) => {
 			try {
 				if (typeof webServer.match === "function" && webServer.match(path) !== undefined) return undefined;
 				return webServer.register({ kind: "exact", path, handler });
 			} catch (error) {
-				logger.warn?.(`dsh-pearl-shell: route ${path} not registered: ${error?.message ?? error}`);
+				logger.warn?.(`dsh-shell-floatingball: route ${path} not registered: ${error?.message ?? error}`);
 				return undefined;
 			}
 		};
@@ -1193,7 +1193,7 @@ function mount(ctx, config = {}) {
 		const offConfig = registerRoute(CONFIG_ENDPOINT, createConfigHandler({ get: () => ({ ...config$ }), update: (patch) => settings.update?.(patch) }));
 		if (typeof offState === "function") disposers.push(offState);
 		if (typeof offConfig === "function") disposers.push(offConfig);
-		logger.info?.("dsh-pearl-shell: local routes registered");
+		logger.info?.("dsh-shell-floatingball: local routes registered");
 	}
 
 	// ── 桌面悬浮球进程管理（自动启动 / 随 DSH 退出）──
@@ -1217,10 +1217,10 @@ function mount(ctx, config = {}) {
 				}
 			}
 		},
-		"dsh-pearl-shell: companion lifecycle"
+		"dsh-shell-floatingball: companion lifecycle"
 	);
 
-	logger.info?.(`dsh-pearl-shell host side mounted (config ${settings.persistent ? "persistent" : "memory-only"})`);
+	logger.info?.(`dsh-shell-floatingball host side mounted (config ${settings.persistent ? "persistent" : "memory-only"})`);
 }
 
 //#region 桌面球进程管理
@@ -1242,7 +1242,7 @@ function startPetSupervisor(ctx, config, logger) {
 	}
 	const exe = resolvePetExe();
 	if (!exe) {
-		logger.warn?.("dsh-pearl-shell: 未找到桌面球 exe，自动启动已跳过");
+		logger.warn?.("dsh-shell-floatingball: 未找到桌面球 exe，自动启动已跳过");
 		return;
 	}
 	PET_STATE.started = true;
@@ -1269,18 +1269,18 @@ function startPetSupervisor(ctx, config, logger) {
 			});
 			child.unref?.();
 			PET_STATE.child = child;
-			logger.info?.(`dsh-pearl-shell: 桌面球已启动 pid=${child.pid ?? "?"}`);
+			logger.info?.(`dsh-shell-floatingball: 桌面球已启动 pid=${child.pid ?? "?"}`);
 			child.once("exit", (code) => {
 				if (PET_STATE.child === child) PET_STATE.child = null;
 				if (PET_STATE.enabled && !PET_STATE.stopping) PET_STATE.schedule();
 			});
 			child.once("error", (error) => {
-				logger.warn?.(`dsh-pearl-shell: 桌面球启动失败 ${error?.message ?? error}`);
+				logger.warn?.(`dsh-shell-floatingball: 桌面球启动失败 ${error?.message ?? error}`);
 				if (PET_STATE.child === child) PET_STATE.child = null;
 				PET_STATE.schedule();
 			});
 		} catch (error) {
-			logger.warn?.(`dsh-pearl-shell: 桌面球启动异常 ${error?.message ?? error}`);
+			logger.warn?.(`dsh-shell-floatingball: 桌面球启动异常 ${error?.message ?? error}`);
 			PET_STATE.schedule();
 		}
 	};
@@ -1386,7 +1386,7 @@ export function apply(ctx, config = {}) {
 	try {
 		mount(ctx, config);
 	} catch (error) {
-		(ctx.logger ?? console).error?.("dsh-pearl-shell: mount failed", error);
+		(ctx.logger ?? console).error?.("dsh-shell-floatingball: mount failed", error);
 	}
 }
 

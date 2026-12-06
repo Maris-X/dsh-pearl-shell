@@ -14,7 +14,7 @@ $ErrorActionPreference = 'Stop'
 $cn = 'DSH' + [string]::new([char[]]@(0x73CD,0x73E0,0x8D1D,0x60AC,0x6D6E,0x7403))
 
 $petDir = $PSScriptRoot
-$distDefault = 'E:\DSH\profiles\desktop\vendor\dsh-pearl-shell\desktop-pet\dist'
+$distDefault = 'E:\DSH\profiles\desktop\vendor\dsh-shell-floatingball\desktop-pet\dist'
 $buildDefault = Join-Path $petDir 'dist_new'
 
 $dist   = if ($env:PEARL_SHELL_DIST)  { $env:PEARL_SHELL_DIST }  else { $distDefault }
@@ -46,7 +46,7 @@ if (Test-Path -LiteralPath $oldCfg) {
 # inside that window; retry a few times.
 $ok = $false
 for ($i = 1; $i -le 20; $i++) {
-    Get-Process | Where-Object { $_.Path -like '*dsh-pearl-shell*' } |
+    Get-Process | Where-Object { $_.Path -like '*dsh-shell-floatingball*' } |
         ForEach-Object { try { Stop-Process -Id $_.Id -Force } catch {} }
     Start-Sleep -Milliseconds 100
     try {

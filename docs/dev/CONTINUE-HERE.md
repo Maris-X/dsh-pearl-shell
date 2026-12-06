@@ -14,7 +14,7 @@
 | 桌面球 | exe **2090213 B**（2026-11-01 22:23:01，含右键「重启悬浮球」+ 屏幕外自愈） |
 | 球窗口 | rect `1632,944`，`visible=True`，在屏幕内 |
 | `pet-error.log` | 不存在（无异常） |
-| Git | https://github.com/Maris-X/dsh-pearl-shell ，最新提交 `f58e774` |
+| Git | https://github.com/Maris-X/dsh-shell-floatingball ，最新提交 `f58e774` |
 
 **已修完的 BUG：001 / 002 / 003 / 004 / 005 / 006 全部已修并验证，当前无已知待修项。**
 
@@ -26,15 +26,15 @@
 
 ## ⚠️ 路径纠正（非常重要，2026-11-01 发现）
 
-**真实生效位置是 `E:\DSH\profiles\desktop\vendor\dsh-pearl-shell\`，不是 `node_modules\`。**
+**真实生效位置是 `E:\DSH\profiles\desktop\vendor\dsh-shell-floatingball\`，不是 `node_modules\`。**
 
 `profile\package.json` 里写着：
 
 ```json
-"dsh-pearl-shell": "link:E:/DSH/profiles/desktop/vendor/dsh-pearl-shell"
+"dsh-shell-floatingball": "link:E:/DSH/profiles/desktop/vendor/dsh-shell-floatingball"
 ```
 
-也就是说 `node_modules\dsh-pearl-shell` 只是个 **link（快捷方式）**。
+也就是说 `node_modules\dsh-shell-floatingball` 只是个 **link（快捷方式）**。
 往 `node_modules` 里拷文件能生效（链接会写到 vendor），但：
 
 - **删除/改名要动 vendor**，动 node_modules 那个链接本身会把链接搞坏
@@ -131,7 +131,7 @@
 | | 大小 | SHA256 |
 |---|---|---|
 | 源 `pearl-shell/client.js` | 69264 B | `720719A213F5…AC5A` |
-| 已装 `E:\DSH\profiles\desktop\node_modules\dsh-pearl-shell\client.js` | 69264 B | 同上 |
+| 已装 `E:\DSH\profiles\desktop\node_modules\dsh-shell-floatingball\client.js` | 69264 B | 同上 |
 
 已确认无探针残留（无 `__beacon`、无 `8791`）。备份在 `_backup_20261019_143917/` 与 `_backup_beacon/`。
 
@@ -208,10 +208,10 @@ node：`E:\DeepseekHarness\resources\runtime\primary-runtime\dependencies\node\b
 
 ```
 E:\DSH\profiles\desktop\.dsh-market\state.json
-{"disabled":["dsh-auto-checkpoint","dsh-pearl-shell"], ...}
+{"disabled":["dsh-auto-checkpoint","dsh-shell-floatingball"], ...}
 ```
 
-市场每次启动都调 `setEntryDisabled(name, true)`，日志里写 `plugin kept off: dsh-pearl-shell`。
+市场每次启动都调 `setEntryDisabled(name, true)`，日志里写 `plugin kept off: dsh-shell-floatingball`。
 
 **为什么之前查不出来：** 旧版 `index.js` 有个 `setInterval` 看门狗定时器。
 插件被停用后 fiber 销毁了，但普通定时器**不会跟着死**，它拿着空 reducer 的旧闭包继续应答 `/state`
@@ -219,7 +219,7 @@ E:\DSH\profiles\desktop\.dsh-market\state.json
 
 **修法：**
 
-1. `.dsh-market/state.json` 的 `disabled` 里删掉 `dsh-pearl-shell`
+1. `.dsh-market/state.json` 的 `disabled` 里删掉 `dsh-shell-floatingball`
 2. `cordis.patch.yml` 加 `disabled: false`（让市场自己认账，不再反弹）
 3. 拆掉那个僵尸看门狗，路由改回挂 `ctx.effect`
 
@@ -230,7 +230,7 @@ E:\DSH\profiles\desktop\.dsh-market\state.json
 | 用途 | 路径 |
 | --- | --- |
 | 插件源码 | `E:\DSH_Chat\DSH_Common\pearl-shell\` |
-| 已安装（真实生效） | `E:\DSH\profiles\desktop\node_modules\dsh-pearl-shell\` |
+| 已安装（真实生效） | `E:\DSH\profiles\desktop\node_modules\dsh-shell-floatingball\` |
 | 桌面球源码 | `pearl-shell\desktop-pet\` |
 | 桌面球 exe | `pearl-shell\desktop-pet\dist\DSH珍珠贝悬浮球\DSH珍珠贝悬浮球.exe` |
 | profile 配置 | `E:\DSH\profiles\desktop\cordis.patch.yml` |
@@ -249,7 +249,7 @@ E:\DSH\profiles\desktop\.dsh-market\state.json
 
 ```powershell
 # 1) 插件状态接口（端口从 DSH 窗口或 netstat 查，2026-10-22 采样时是 3665）
-node -e "fetch('http://127.0.0.1:<端口>/plugins/dsh-pearl-shell/state').then(r=>r.json()).then(j=>{const s=j.snapshot;console.log(s.state,'keys='+Object.keys(j.config).length,'win='+j.config.activeWindowMs,'tasks='+s.tasks.length);s.tasks.forEach(t=>console.log(' ',String(t.sessionId).slice(0,26),t.state))})"
+node -e "fetch('http://127.0.0.1:<端口>/plugins/dsh-shell-floatingball/state').then(r=>r.json()).then(j=>{const s=j.snapshot;console.log(s.state,'keys='+Object.keys(j.config).length,'win='+j.config.activeWindowMs,'tasks='+s.tasks.length);s.tasks.forEach(t=>console.log(' ',String(t.sessionId).slice(0,26),t.state))})"
 # 期望：keys=20、win=300000、tasks 里只有真正在跑/刚结束的会话
 
 # 2) 完整自检（配置键 + 状态跟随）
@@ -263,13 +263,13 @@ E:\University\Python\python3\python.exe "E:\DSH_Chat\DSH_Common\pearl-shell\desk
 Get-Content "E:\DSH\profiles\desktop\.dsh-market\state.json" -Raw
 
 # 5) 桌面球的异常
-Get-Content "E:\DSH\profiles\desktop\node_modules\dsh-pearl-shell\desktop-pet\dist\DSH珍珠贝悬浮球\pet-error.log"
+Get-Content "E:\DSH\profiles\desktop\node_modules\dsh-shell-floatingball\desktop-pet\dist\DSH珍珠贝悬浮球\pet-error.log"
 ```
 
 **判断诀窍：**
 
 - `/state` 返回 200 但 `phase=no-session` 且 `log=0` → 宿主没收到事件，或插件被停用
-- `/plugins/??dsh-pearl-shell/client.js&rev=xxx` 返回 **404** → 插件没被加载（先查市场禁用清单）
+- `/plugins/??dsh-shell-floatingball/client.js&rev=xxx` 返回 **404** → 插件没被加载（先查市场禁用清单）
 - 接口返回 200 但数据不对 → 先问「**谁在应答它**」，别急着改数据逻辑
 - 球显示的**状态/颜色不对**但 `/state` 数据自洽 → 是 `select()` 挑错了会话（生命周期问题），
   不是归约算错了。先看 `snapshot.tasks` 全量，**别急着改 `#turnEnd`**（BUG-004 就是这么绕进来的）

@@ -1,8 +1,8 @@
 blank_issues_enabled: true
 contact_links:
   - name: 安装 / 配置问题先看这里
-    url: https://github.com/Maris-X/dsh-pearl-shell/blob/main/INSTALL.md
+    url: https://github.com/Maris-X/dsh-shell-floatingball/blob/main/INSTALL.md
     about: 80% 的「装不上 / 不显示」在 INSTALL.md 的「常见问题」里
   - name: 更新记录
-    url: https://github.com/Maris-X/dsh-pearl-shell/blob/main/CHANGELOG.md
+    url: https://github.com/Maris-X/dsh-shell-floatingball/blob/main/CHANGELOG.md
     about: 看看你的问题是不是新版本已经修了

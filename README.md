@@ -1,18 +1,18 @@
 <div align="center">
   <img src="icon.svg" alt="珍珠贝悬浮球" width="120">
 
-# dsh-pearl-shell · 珍珠贝悬浮球
+# dsh-shell-floatingball · 珍珠贝悬浮球
 
 **把 DeepSeek Harness 的会话状态，变成一颗浮在桌面上的珍珠贝。**
 
 <img alt="许可证" src="https://img.shields.io/badge/license-BSD--3--Clause-263146?style=flat-square">
 <img alt="平台" src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-4b6fff?style=flat-square">
 <img alt="依赖" src="https://img.shields.io/badge/runtime-PySide6-2f6f4f?style=flat-square">
-<img alt="最新版本" src="https://img.shields.io/github/v/release/Maris-X/dsh-pearl-shell?sort=semver&label=release&color=f0a441&style=flat-square">
+<img alt="最新版本" src="https://img.shields.io/github/v/release/Maris-X/dsh-shell-floatingball?sort=semver&label=release&color=f0a441&style=flat-square">
 
 <br>
 
-<a href="https://github.com/Maris-X/dsh-pearl-shell/releases/latest"><img alt="下载最新版" src="https://img.shields.io/badge/⬇_下载-最新版-2f6f4f?style=for-the-badge"></a>
+<a href="https://github.com/Maris-X/dsh-shell-floatingball/releases/latest"><img alt="下载最新版" src="https://img.shields.io/badge/⬇_下载-最新版-2f6f4f?style=for-the-badge"></a>
 <a href="INSTALL.md"><img alt="安装说明" src="https://img.shields.io/badge/安装-三分钟-4b6fff?style=for-the-badge"></a>
 
 </div>
@@ -36,7 +36,7 @@
 
 <div align="center">
 
-### ⬇️ [**桌面球安装包（Windows）**](https://github.com/Maris-X/dsh-pearl-shell/releases/latest)
+### ⬇️ [**桌面球安装包（Windows）**](https://github.com/Maris-X/dsh-shell-floatingball/releases/latest)
 
 **插件本体在仓库里，桌面球（75 MB 的 Python 运行时 + 动画素材）在 Release 里**
 
@@ -45,7 +45,7 @@
 | 产物 | 说明 | 从哪里拿 |
 | :--- | :--- | :--- |
 | **插件本体** | `index.js` / `client.js` / `cordis.patch.yml`，几十 KB | 本仓库（`main` 分支） |
-| **桌面球** | `dsh-pearl-shell-v1.0.0-win64.zip`，解压即用，不用装 Python | [Releases](https://github.com/Maris-X/dsh-pearl-shell/releases/latest) |
+| **桌面球** | `dsh-shell-floatingball-v1.0.0-win64.zip`，解压即用，不用装 Python | [Releases](https://github.com/Maris-X/dsh-shell-floatingball/releases/latest) |
 | **源码** | 桌面球的 Python 源码 + 动画素材 | 本仓库 `desktop-pet/` |
 
 > 为什么分两处：桌面球是 75 MB 的 PyInstaller 产物，塞进 git 会让仓库变成几百 MB；
@@ -63,7 +63,7 @@
 
 同一套状态也会出现在 DSH 设置页里（`设置 → 珍珠贝悬浮球`），改参数实时同步给桌面球，不用重启。
 
-技术上它分两半：宿主侧是普通 DSH 插件（JS，注册 `/plugins/dsh-pearl-shell/state` 路由），桌面侧是一个独立的 Python/Qt 小程序。之所以要独立进程，是因为 DSH 宿主窗口没有开放「无边框 / 透明 / 永远置顶」，网页里做不出能浮在别的应用上的东西。
+技术上它分两半：宿主侧是普通 DSH 插件（JS，注册 `/plugins/dsh-shell-floatingball/state` 路由），桌面侧是一个独立的 Python/Qt 小程序。之所以要独立进程，是因为 DSH 宿主窗口没有开放「无边框 / 透明 / 永远置顶」，网页里做不出能浮在别的应用上的东西。
 
 ## 快速开始
 
@@ -74,37 +74,37 @@
 打开 DSH → **插件** → **添加插件**，粘贴这一行，点安装：
 
 ```
-github:Maris-X/dsh-pearl-shell
+github:Maris-X/dsh-shell-floatingball
 ```
 
 > 也可以用命令行（`dsh web` 场景）：
-> `dsh plugin --profile <你的 profile> add github:Maris-X/dsh-pearl-shell`
+> `dsh plugin --profile <你的 profile> add github:Maris-X/dsh-shell-floatingball`
 >
 > 命令行的 `--profile` 要填宿主实际用的名字（常见是 `web` 或 `desktop`）。
 > **注意**：桌面版 DSH 的 profile 由应用自己管，命令装进去的不会出现在桌面端，请用上面的「添加插件」。
 
 ### 第二步：把桌面球放进 dist 目录
 
-下载 [最新 Release](https://github.com/Maris-X/dsh-pearl-shell/releases/latest) 里的
-`dsh-pearl-shell-v1.0.0-win64.zip`，解压出来的 `DSH珍珠贝悬浮球\` 整个文件夹放到：
+下载 [最新 Release](https://github.com/Maris-X/dsh-shell-floatingball/releases/latest) 里的
+`dsh-shell-floatingball-v1.0.0-win64.zip`，解压出来的 `DSH珍珠贝悬浮球\` 整个文件夹放到：
 
 ```
-<你的 DSH 安装目录>\profiles\<profile>\vendor\dsh-pearl-shell\desktop-pet\dist\
+<你的 DSH 安装目录>\profiles\<profile>\vendor\dsh-shell-floatingball\desktop-pet\dist\
 ```
 
 没有 `dist` 文件夹就自己建一个。放对之后路径长这样：
 
 ```
-...\vendor\dsh-pearl-shell\desktop-pet\dist\DSH珍珠贝悬浮球\DSH珍珠贝悬浮球.exe
+...\vendor\dsh-shell-floatingball\desktop-pet\dist\DSH珍珠贝悬浮球\DSH珍珠贝悬浮球.exe
 ```
 
 不想手动点？在 PowerShell 里贴这一段（把 `$dshHome` 换成你的 DSH 目录）：
 
 ```powershell
 $dshHome = "E:\DSH"
-$dst = "$dshHome\profiles\desktop\vendor\dsh-pearl-shell\desktop-pet\dist"
+$dst = "$dshHome\profiles\desktop\vendor\dsh-shell-floatingball\desktop-pet\dist"
 New-Item -ItemType Directory -Force $dst | Out-Null
-Invoke-WebRequest "https://github.com/Maris-X/dsh-pearl-shell/releases/latest/download/dsh-pearl-shell-v1.0.0-win64.zip" -OutFile "$env:TEMP\pearl.zip"
+Invoke-WebRequest "https://github.com/Maris-X/dsh-shell-floatingball/releases/latest/download/dsh-shell-floatingball-v1.0.0-win64.zip" -OutFile "$env:TEMP\pearl.zip"
 Expand-Archive "$env:TEMP\pearl.zip" -DestinationPath $dst -Force
 ```
 
@@ -119,7 +119,7 @@ Expand-Archive "$env:TEMP\pearl.zip" -DestinationPath $dst -Force
 ### 只想要设置页，不装桌面球？
 
 完全可以。只做第一步 + 第三步，球不出现也不影响任何东西，设置页照常工作，
-状态还能通过 `http://127.0.0.1:<端口>/plugins/dsh-pearl-shell/state` 读到。
+状态还能通过 `http://127.0.0.1:<端口>/plugins/dsh-shell-floatingball/state` 读到。
 
 ## 安装之后
 
@@ -159,7 +159,7 @@ DSH 设置页里的分组（桌面球和网页端共用同一套配置）：
 
 ```yaml
 - id: pearl-shell
-  name: dsh-pearl-shell
+  name: dsh-shell-floatingball
   config:
     enabled: true              # 总开关
     includeSubagents: false    # 子代理会话是否也算
@@ -240,7 +240,7 @@ python test_settings_layout.py   # 设置窗能拉宽、能压矮、有滚动条
 - `main` 是**发布线**：只接收能给人用的提交，每个版本打一个 tag。
 - `dev` 是**开发线**：日常改动先落这里，测完再合回 `main`。
 
-发现 bug 或者想要新功能，用 [Issue 模板](https://github.com/Maris-X/dsh-pearl-shell/issues/new/choose) 提，
+发现 bug 或者想要新功能，用 [Issue 模板](https://github.com/Maris-X/dsh-shell-floatingball/issues/new/choose) 提，
 带上版本号、DSH 版本和 `pet-error.log` 会快很多。
 
 ## 许可证

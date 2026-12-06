@@ -1,14 +1,14 @@
 /**
- * dsh-pearl-shell — browser half (设置页 + 提示音).
+ * dsh-shell-floatingball — browser half (设置页 + 提示音).
  *
  * 2026-11-15: 页面内悬浮球（网页版悬浮球）已整体删除，本文件现在只保留：
  *   - 进程提示音（Web Audio 合成，无音频文件、无图片、无 npm 依赖）；
  *   - 设置页「珍珠贝悬浮球」：开关、音量、桌面球参数、调试面板、试听。
  *
  * Talks to the host half through the frozen HTTP interface only:
- *   GET   /plugins/dsh-pearl-shell/state
- *   GET   /plugins/dsh-pearl-shell/config
- *   PATCH /plugins/dsh-pearl-shell/config   (body: only the changed keys)
+ *   GET   /plugins/dsh-shell-floatingball/state
+ *   GET   /plugins/dsh-shell-floatingball/config
+ *   PATCH /plugins/dsh-shell-floatingball/config   (body: only the changed keys)
  *
  * Robustness: the whole plugin is defensive. A failure anywhere degrades to a
  * quiet small dot — it must never throw into the React/slot layer, because a
@@ -18,7 +18,7 @@
  * Pattern reference: dsh-self-improved client.js, maid-whale client.js.
  */
 window.__ModuleLoader__.load({
-  id: "dsh-pearl-shell",
+  id: "dsh-shell-floatingball",
   factory: (require) => {
     "use strict";
     var module = { exports: {} };
@@ -28,7 +28,7 @@ window.__ModuleLoader__.load({
     var h = react.createElement;
 
     // ── constants ─────────────────────────────────────────────────────────
-    var PLUGIN_ID = "dsh-pearl-shell";
+    var PLUGIN_ID = "dsh-shell-floatingball";
     var NS = "dshWhaleBall";
     // Entry id of the "珍珠贝悬浮球" navigation item inside Settings
     // (`settings.section`). A fresh id adds an entry beside the shipped ones;
@@ -36,8 +36,8 @@ window.__ModuleLoader__.load({
     // must never collide with one of the host ids.
     var SETTINGS_ENTRY_ID = "pearl-shell";
     var CSS_TAG_ID = PLUGIN_ID + "/client.css";
-    var STATE_URL = "/plugins/dsh-pearl-shell/state";
-    var CONFIG_URL = "/plugins/dsh-pearl-shell/config";
+    var STATE_URL = "/plugins/dsh-shell-floatingball/state";
+    var CONFIG_URL = "/plugins/dsh-shell-floatingball/config";
     var POLL_MS = 800;
     var POLL_HIDDEN_MS = 2500;
     var LOG = "[" + PLUGIN_ID + "]";

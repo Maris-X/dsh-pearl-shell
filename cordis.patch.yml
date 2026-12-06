@@ -1,4 +1,4 @@
-# dsh-pearl-shell —— profile 补丁层
+# dsh-shell-floatingball —— profile 补丁层
 #
 # 说明：Cordis 的 patch 条目是「整条替换」而不是深合并，所以 config 必须写全，
 # 否则未列出的键会被宿主默认值覆盖掉。这里只插一行宿主侧插件入口，
@@ -8,5 +8,5 @@
 # 不激活（整机启动失败）。若将来加了 "./client" 之外的入口，记得同步这里。
 - insert:
     - id: pearl-shell
-      name: dsh-pearl-shell
+      name: dsh-shell-floatingball
       config: {}

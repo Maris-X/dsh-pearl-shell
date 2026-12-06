@@ -1,5 +1,5 @@
 {
-  "name": "dsh-pearl-shell",
+  "name": "dsh-shell-floatingball",
   "version": "1.0.0",
   "private": true,
   "description": "珍珠贝悬浮球：把 DSH 会话事件翻译成 THINKING/WORKING/WAITING/SUCCESS/ERROR 状态与中文提示文案，并暴露本地调试接口。",
@@ -10,13 +10,13 @@
     "pyside6",
     "status-indicator"
   ],
-  "homepage": "https://github.com/Maris-X/dsh-pearl-shell#readme",
+  "homepage": "https://github.com/Maris-X/dsh-shell-floatingball#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Maris-X/dsh-pearl-shell.git"
+    "url": "git+https://github.com/Maris-X/dsh-shell-floatingball.git"
   },
   "bugs": {
-    "url": "https://github.com/Maris-X/dsh-pearl-shell/issues"
+    "url": "https://github.com/Maris-X/dsh-shell-floatingball/issues"
   },
   "type": "module",
   "main": "index.js",

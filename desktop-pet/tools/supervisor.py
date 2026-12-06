@@ -71,7 +71,7 @@ class PetSupervisor:
     def _log(self, msg: str) -> None:
         try:
             if self.logger is not None:
-                self.logger.info?.(f"[dsh-pearl-shell/pet] {msg}")
+                self.logger.info?.(f"[dsh-shell-floatingball/pet] {msg}")
         except Exception:
             pass
 

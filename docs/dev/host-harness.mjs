@@ -90,11 +90,11 @@ const events = [
 for (const ev of events) {
   console.log("\n-- emit", ev.type);
   ctx.emit("session/event", session, ev);
-  const handler = routes.get("exact:/plugins/dsh-pearl-shell/state");
+  const handler = routes.get("exact:/plugins/dsh-shell-floatingball/state");
   if (handler) {
     let body = null;
     handler(
-      { method: "GET", headers: { host: "127.0.0.1:10164" }, socket: { remoteAddress: "127.0.0.1" }, url: "/plugins/dsh-pearl-shell/state" },
+      { method: "GET", headers: { host: "127.0.0.1:10164" }, socket: { remoteAddress: "127.0.0.1" }, url: "/plugins/dsh-shell-floatingball/state" },
       {
         writeHead() {},
         end(chunk) { body = chunk; }

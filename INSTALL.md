@@ -11,18 +11,18 @@
 
 ```powershell
 # 挑一个位置 clone，然后放进 profile 的 vendor 目录
-git clone https://github.com/Maris-X/dsh-pearl-shell.git
-Copy-Item -Recurse .\dsh-pearl-shell "$env:DSH_HOME\profiles\desktop\vendor\dsh-pearl-shell"
+git clone https://github.com/Maris-X/dsh-shell-floatingball.git
+Copy-Item -Recurse .\dsh-shell-floatingball "$env:DSH_HOME\profiles\desktop\vendor\dsh-shell-floatingball"
 ```
 
-目录名必须是 **`dsh-pearl-shell`**（和 `package.json` 里的 `name` 一致）。
+目录名必须是 **`dsh-shell-floatingball`**（和 `package.json` 里的 `name` 一致）。
 
 ### 2. 在 profile 里登记
 
 编辑 `%DSH_HOME%\profiles\desktop\package.json`，在 `dependencies` 里加一行：
 
 ```json
-"dsh-pearl-shell": "link:E:/DSH/profiles/desktop/vendor/dsh-pearl-shell"
+"dsh-shell-floatingball": "link:E:/DSH/profiles/desktop/vendor/dsh-shell-floatingball"
 ```
 
 注意：
@@ -32,8 +32,8 @@ Copy-Item -Recurse .\dsh-pearl-shell "$env:DSH_HOME\profiles\desktop\vendor\dsh-
 - 有些 DSH 版本还需要在 `node_modules` 里建一个指向同一目录的 Junction（没有就别建，重启后看日志）：
 
 ```powershell
-cmd /c mklink /J "$env:DSH_HOME\profiles\desktop\node_modules\dsh-pearl-shell" `
-              "$env:DSH_HOME\profiles\desktop\vendor\dsh-pearl-shell"
+cmd /c mklink /J "$env:DSH_HOME\profiles\desktop\node_modules\dsh-shell-floatingball" `
+              "$env:DSH_HOME\profiles\desktop\vendor\dsh-shell-floatingball"
 ```
 
 ### 3. 重启 DSH
@@ -43,7 +43,7 @@ cmd /c mklink /J "$env:DSH_HOME\profiles\desktop\node_modules\dsh-pearl-shell" `
 
 ```powershell
 # 端口每次启动都变，先在设置页或日志里找到当前端口
-curl http://127.0.0.1:<端口>/plugins/dsh-pearl-shell/state
+curl http://127.0.0.1:<端口>/plugins/dsh-shell-floatingball/state
 ```
 
 返回 JSON 就说明宿主侧起来了。
@@ -56,8 +56,8 @@ curl http://127.0.0.1:<端口>/plugins/dsh-pearl-shell/state
 
 ### 方式 A：用打包好的（推荐给只是试试的人）
 
-1. 去 [Releases](../../releases) 下最新版的 `dsh-pearl-shell-vX.Y.Z-win64.zip`
-2. 解压到 `...\vendor\dsh-pearl-shell\desktop-pet\dist\DSH珍珠贝悬浮球\`
+1. 去 [Releases](../../releases) 下最新版的 `dsh-shell-floatingball-vX.Y.Z-win64.zip`
+2. 解压到 `...\vendor\dsh-shell-floatingball\desktop-pet\dist\DSH珍珠贝悬浮球\`
 3. 重启 DSH（或右键托盘 → 退出后重开）
 
 目录里应该长这样：
@@ -74,7 +74,7 @@ desktop-pet\dist\DSH珍珠贝悬浮球\
 ### 方式 B：自己构建
 
 ```powershell
-cd vendor\dsh-pearl-shell\desktop-pet
+cd vendor\dsh-shell-floatingball\desktop-pet
 python -m pip install PySide6 pyinstaller
 python -m PyInstaller pet.spec --noconfirm
 powershell -ExecutionPolicy Bypass -File _pack_anim.ps1
@@ -87,7 +87,7 @@ powershell -ExecutionPolicy Bypass -File _pack_anim.ps1
 ### 方式 C：只跑源码，不打包
 
 ```powershell
-cd vendor\dsh-pearl-shell\desktop-pet
+cd vendor\dsh-shell-floatingball\desktop-pet
 python pet.py
 ```
 
@@ -135,15 +135,15 @@ python pet.py
 
 **设置页里没有「珍珠贝悬浮球」**
 
-- `package.json` 的 `dependencies` 键名要正好是 `dsh-pearl-shell`
+- `package.json` 的 `dependencies` 键名要正好是 `dsh-shell-floatingball`
 - 目录名要和包名一致
 - 改完必须重启 DSH；只看 `vendor` 里的 JS 有没有改是不够的
 
 **桌面球不出现**
 
-- 看 `...\vendor\dsh-pearl-shell\desktop-pet\dist\DSH珍珠贝悬浮球\` 里有没有 exe
+- 看 `...\vendor\dsh-shell-floatingball\desktop-pet\dist\DSH珍珠贝悬浮球\` 里有没有 exe
 - 看 exe 同级有没有 `pet-error.log`（右键盘 → 退出 → 重开，日志会追加）
-- 宿主日志里搜 `dsh-pearl-shell`，会有「未找到桌面球 exe」「桌面球已启动 pid=…」这类记录
+- 宿主日志里搜 `dsh-shell-floatingball`，会有「未找到桌面球 exe」「桌面球已启动 pid=…」这类记录
 
 **球在跑但看不见**
 
@@ -157,5 +157,5 @@ python pet.py
 
 **端口对不上**
 
-- 桌面球不写死端口：它扫回环端口找 `/plugins/dsh-pearl-shell/state`，
+- 桌面球不写死端口：它扫回环端口找 `/plugins/dsh-shell-floatingball/state`，
   找不到就把自己显示成灰色的「未连接」

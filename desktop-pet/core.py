@@ -68,6 +68,9 @@ SOUND_FOR_STATE = {
 DEFAULT_PORT = 2584
 POLL_INTERVAL = 0.6  # 秒
 
+# 插件在 DSH 里的 id（= 包名）。路由前缀、配置回写都用它，改名只改这一处。
+PLUGIN_ID = "dsh-shell-floatingball"
+
 # ── 渲染动画常量（桌面球与设置页预览共用，改一处两边同步）──────────────
 FRAME_INTERVAL_MS = 33        # 30fps
 LAMP_INTERPOLATION = 0.22     # 灯色每帧向目标色靠拢的比例
@@ -378,7 +381,7 @@ class PetConfig:
 
 # ── 与 DSH 通信 ───────────────────────────────────────────────────────────
 class StateClient:
-    """轮询 DSH 的 /plugins/dsh-pearl-shell/state。
+    """轮询 DSH 的 /plugins/<PLUGIN_ID>/state。
 
     DSH 的端口**每次启动都会变**（实测见过 2584 / 7486 / 10501 / 13434），
     所以不能写死端口。策略：
@@ -415,7 +418,7 @@ class StateClient:
             self._known_ports.insert(0, self.port)
 
     def push_config(self, patch: dict, timeout: float = 1.5) -> bool:
-        """把本机改动写回插件：PATCH /plugins/dsh-pearl-shell/config。
+        """把本机改动写回插件：PATCH /plugins/<PLUGIN_ID>/config。
 
         为什么需要这条通道（2026-11-16 主人报的 bug）：
           插件每次启动都会把自己的配置推给桌宠（apply_remote）。本机在设置页里
@@ -429,7 +432,7 @@ class StateClient:
         if not isinstance(patch, dict) or not patch:
             return False
         try:
-            url = "http://127.0.0.1:%d/plugins/dsh-pearl-shell/config" % int(self.port)
+            url = "http://127.0.0.1:%d/plugins/%s/config" % (int(self.port), PLUGIN_ID)
             body = json.dumps(patch, ensure_ascii=False).encode("utf-8")
             req = urllib.request.Request(
                 url,
@@ -448,7 +451,7 @@ class StateClient:
     # ── 单次探测 ──
     def _probe(self, port: int, timeout: float = 0.35) -> dict[str, Any] | None:
         try:
-            url = f"http://127.0.0.1:{port}/plugins/dsh-pearl-shell/state"
+            url = "http://127.0.0.1:%d/plugins/%s/state" % (port, PLUGIN_ID)
             req = urllib.request.Request(url, headers={"Accept": "application/json"})
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 data = json.loads(resp.read().decode("utf-8"))

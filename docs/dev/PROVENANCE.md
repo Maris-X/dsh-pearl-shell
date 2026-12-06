@@ -1,6 +1,6 @@
-# PROVENANCE — dsh-pearl-shell 来源与许可
+# PROVENANCE — dsh-shell-floatingball 来源与许可
 
-本文件记录 `dsh-pearl-shell` 的各部分代码来源、许可与改写范围，供分发与合规审查使用。
+本文件记录 `dsh-shell-floatingball` 的各部分代码来源、许可与改写范围，供分发与合规审查使用。
 
 - 插件版本：`0.1.0`
 - 本仓库路径：`pearl-shell/`
@@ -42,7 +42,7 @@
 
 - `SOUND_STATES` 状态 → 提示音种类映射，以及「同一 session 重复进入同一状态不重复计数」的跃迁判定（`CompanionReducer#handle` 的 `transition` 返回值）。
 - `StateBoard`：`soundSeq` 单调序号、`events` 环形缓冲（最新在前，上限 50）、`log` 调试行（`HH:MM:SS <event.type> -> <STATE>`，上限 100）。
-- `GET /plugins/dsh-pearl-shell/state` 调试快照端点，以及 `debugLog` 为假时清空 `log`、总开关关闭时仍返回 `{ok:true}` 且 `state` 为 `IDLE` 的行为。
+- `GET /plugins/dsh-shell-floatingball/state` 调试快照端点，以及 `debugLog` 为假时清空 `log`、总开关关闭时仍返回 `{ok:true}` 且 `state` 为 `IDLE` 的行为。
 - `Config` 的 15 个键与默认值（`soundVolume 0.6`、`debugLog true`、`activeWindowMs 300000`、`petSize 96` 等）。
   2026-11-15：删除了页面内悬浮球（网页版悬浮球）相关的 5 个键 ——
   `progressEnabled` / `bubbleEnabled` / `bubbleTtlMs` / `position` / `webBallEnabled`。
