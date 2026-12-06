@@ -1,0 +1,96 @@
+name: 报告问题
+description: 珍珠贝悬浮球出问题了？告诉我现象和日志，我好定位
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        谢谢反馈！填得越具体，我越容易复现。不确定的项留空也没关系。
+
+  - type: input
+    id: plugin-version
+    attributes:
+      label: 插件版本
+      description: 在 DSH 设置页「珍珠贝悬浮球」分组底部，或 `package.json` 的 version 字段
+      placeholder: "例如 0.2.1"
+    validations:
+      required: true
+
+  - type: input
+    id: dsh-version
+    attributes:
+      label: DSH 版本
+      description: DSH 关于页里的版本号，或安装目录的名称
+      placeholder: "例如 1.8.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: 系统
+      options:
+        - Windows 11
+        - Windows 10
+        - 其他（请在下文说明）
+    validations:
+      required: true
+
+  - type: dropdown
+    id: part
+    attributes:
+      label: 出问题的是哪一块
+      multiple: true
+      options:
+        - 桌面球（不显示 / 不动 / 位置乱跳）
+        - 桌面球动画或颜色不对
+        - 状态不准（明明在干活却显示空闲）
+        - 提示音
+        - 设置页（DSH 里那个分组）
+        - 安装 / 启动失败
+        - 其他
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 现象
+      description: 你看到的是什么？和预期差在哪？
+      placeholder: |
+        例：球一直是合着的，DSH 明明在跑任务，珍珠没有变蓝。
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 怎么复现
+      description: 按顺序写你点了什么、做了什么
+      placeholder: |
+        1. 启动 DSH
+        2. 发一条会让它写代码的消息
+        3. 球没有张开
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志（可选但很有用）
+      description: |
+        桌面球的日志在运行目录下的 `pet-error.log`；
+        DSH 设置页报错看开发者工具控制台（F12）。
+        直接粘贴内容，或拖文件进来。
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: 补充
+      description: 截图、显示器数量/分辨率/缩放比例、你改过哪些设置……都可以写在这里
+    validations:
+      required: false

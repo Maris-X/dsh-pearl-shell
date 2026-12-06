@@ -1,0 +1,35 @@
+name: 功能建议
+description: 想要新的状态、新的外观、新的交互？说说你的想法
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        欢迎提想法。先说「想解决什么问题」，比直接说「加个 XX 功能」更容易实现得对味。
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 你想解决什么
+      description: 现在哪里别扭？什么场景下觉得缺了点什么？
+      placeholder: |
+        例：开会的时候球一直亮着，想让它自动变暗。
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: 你希望它变成什么样
+      description: 有具体想法就写，没有也行（我可以想）
+    validations:
+      required: false
+
+  - type: textarea
+    id: alternative
+    attributes:
+      label: 现在你怎么绕过去的
+      description: 有临时办法也说说，能帮我判断这事儿值不值得做
+    validations:
+      required: false
