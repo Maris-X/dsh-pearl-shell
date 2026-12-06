@@ -86,3 +86,6 @@ _docs/
 desktop-pet/blender3d_v2/*.jsonl
 desktop-pet/blender3d_v2/*.log
 
+
+# sound volume cache (regenerated at runtime, 5% steps)
+desktop-pet/sounds/_cache/

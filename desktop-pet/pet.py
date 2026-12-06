@@ -14,6 +14,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import threading
 import time
 
 from PySide6.QtCore import QPoint, QPointF, QRectF, Qt, QTimer
@@ -203,10 +204,12 @@ class WhaleBall(QWidget):
         self._bubble.setStyleSheet("")
         self._panel = None
         self._sound = SoundPlayer()
-        self._sound.enabled = bool(cfg.sound_enabled)
-        self._sound.volume = float(cfg.sound_volume or 0.6)
+        self._sync_sound_config()
         self._seen_sound_seq = None
         self._last_remote: dict | None = None
+        self._pushing = False   # 正在把本机配置回写插件（防重入）
+        self._push_attempts = 0  # 本轮回写已重试次数（超上限就放弃，别卡住远端同步）
+        self._push_result: bool | None = None  # 工作线程回传结果，由 _tick 在主线程收
         self._last_panel_sig = ""
         self._tray: QSystemTrayIcon | None = None
         self._settings_dlg = None
@@ -384,6 +387,10 @@ class WhaleBall(QWidget):
         self._shell.advance(state)
 
         self._sync_remote_config()
+        # 回写插件的结果（工作线程写的）在这里收口，保证在 GUI 线程处理
+        if self._push_result is not None:
+            ok, self._push_result = self._push_result, None
+            self._finish_push(ok)
         self._handle_sound()
         self._refresh_panel_if_needed()
         self._last_state = state
@@ -412,12 +419,17 @@ class WhaleBall(QWidget):
         remote = self.client.latest.get("config")
         if not isinstance(remote, dict):
             return
+        # 本机还有没推上去的改动：先推本机值，这一轮不要被插件覆盖
+        # （否则「改完立刻重启」那一瞬间又会被打回旧值）。
+        if self.cfg.push_pending:
+            self._push_config()
+            return
         if remote == self._last_remote:
             return
         self._last_remote = dict(remote)
         try:
             if self.cfg.apply_remote(remote):
-                self._sound.enabled = bool(self.cfg.sound_enabled)
+                self._sync_sound_config()
                 self._apply_size()
                 self._snap_back_into_screen()
                 self._sync_floating_windows()
@@ -452,11 +464,28 @@ class WhaleBall(QWidget):
                 kind = str(newest.get("sound") or newest.get("kind") or "")
         if not kind:
             kind = SOUND_FOR_STATE.get(self.client.state, "")
-        self._sound.enabled = bool(self.cfg.sound_enabled)
+        self._sync_sound_config()
         if kind:
             self._sound.play(kind)
         # 顺带弹气泡
         self.show_bubble()
+
+    def _sync_sound_config(self) -> None:
+        """把配置里的音效开关/音量/自定义文件喂给播放器。
+
+        2026-11-16：每个事件有独立开关、独立文件、独立音量，
+        所以每次播之前都同步一遍（成本就是几个字段赋值）。
+        """
+        sp = self._sound
+        sp.enabled = bool(self.cfg.sound_enabled)
+        sp.volume = float(self.cfg.sound_volume or 0.6)
+        for kind, file_key, vol_key in (
+            ("success", "sound_success_file", "sound_success_volume"),
+            ("error", "sound_error_file", "sound_error_volume"),
+            ("waiting", "sound_waiting_file", "sound_waiting_volume"),
+        ):
+            sp.set_file(kind, str(getattr(self.cfg, file_key, "") or ""))
+            sp.set_kind_volume(kind, float(getattr(self.cfg, vol_key, 1.0) or 0.0))
 
     # ── 气泡 ──
     def show_bubble(self) -> None:
@@ -512,7 +541,9 @@ class WhaleBall(QWidget):
         # 同一帧、同一调色板的相位，不会出现「换色那一帧错位」。
         anim = self._shell_anim
         glow_a = lamp_alpha
+        disabled = state == "DISCONNECTED"
         if anim is not None and anim.ready:
+            anim.set_disabled(disabled)
             pearl_color = accent if self.cfg.show_lamp else QColor(255, 255, 255)
             pearl_alpha = lamp_alpha if self.cfg.show_lamp else 1.0
             anim.set_glow(pearl_color, pearl_alpha)
@@ -528,8 +559,8 @@ class WhaleBall(QWidget):
         if self.cfg.show_lamp:
             art.draw_glow(p, accent, glow_a, cx, cy, total / 2.0)
 
-        # ── 2) 圆形球体白底 ──
-        shell.draw_ball_face(p, cx, cy, ball_r)
+        # ── 2) 圆形球体白底（断连时用灰底，见 shell.draw_ball_face）──
+        shell.draw_ball_face(p, cx, cy, ball_r, disabled)
 
         # ── 3) 珍珠蚌：预生成的序列帧（方案 A）──
         # 开合全部离线烘成帧，运行时不拉伸/不重绘珍珠，只按帧贴图。
@@ -539,6 +570,10 @@ class WhaleBall(QWidget):
         else:
             # 素材缺失时退回代码绘制的贝壳（保证还能看，不至于空白）
             shell.draw_shell(p, cx, cy, ball_r, self._shell.open_ratio, accent, lamp_alpha)
+
+        # 注：断连的「不可用」外观不在这里盖蒙版了 —— 2026-11-16 改成
+        # 素材层面去色（shell_anim.set_disabled / _disabled_frame）+ 灰底，
+        # 一层遮罩只能压低饱和度，紫壳还是紫的（实测通道差 21）。
 
         # ── 4) 圆弧式进度环：贴球体圆周，未完成淡、完成深、带流光 ──
         prog = self.client.progress if self.cfg.show_progress else None
@@ -759,6 +794,8 @@ class WhaleBall(QWidget):
             return
         self.cfg.save(config_path())
         self.update()
+        # 右键菜单改的开关也算本机改动，同样回写插件
+        self._push_config(fresh=True)
 
     def _open_settings(self) -> None:
         """打开设置窗口（延迟到当前菜单的模态循环完全退出后）。
@@ -797,15 +834,64 @@ class WhaleBall(QWidget):
     def _on_settings_closed(self, _result: int) -> None:
         self._settings_dlg = None
 
+    # ── 把本机改动写回插件 ──
+    def _push_config(self, fresh: bool = False) -> None:
+        """本地改完外观立刻 PATCH 回插件，两边保持同一个值。
+
+        2026-11-16 主人报的 bug：桌宠设置里把球径 70 → 65，重启 DSH 之后又变回
+        70。根因是**插件每次启动都会把自己的配置推给桌宠**（_sync_remote_config
+        → apply_remote），而本地改动只写进了 pet-config.json，从没往上回过。
+        这里补上回写通道；失败（插件没在跑）就留 push_pending 标记，
+        下次连上时补推，先推本机值再接受插件推送，避免又被覆盖回去。
+        """
+        if self._pushing:
+            return
+        if fresh:
+            self._push_attempts = 0
+        self._pushing = True
+        self._push_attempts += 1
+        patch = self.cfg.remote_patch()
+        if not self.cfg.push_pending:
+            # 只在第一次置标记时写盘，重试时不要反复写配置
+            self.cfg.push_pending = True
+            self.cfg.save(config_path())
+        client = self.client
+
+        def run() -> None:
+            # 注意：这里在子线程里，**不能**碰 Qt（QTimer.singleShot 在无事件循环的
+            # 线程里不会触发，2026-11-16 实测 pending 一直清不掉）。
+            # 只把结果写进普通属性，交回主线程的 _tick 收。
+            self._push_result = client.push_config(patch, timeout=1.2)
+
+        threading.Thread(target=run, name="push-config", daemon=True).start()
+
+    def _finish_push(self, ok: bool) -> None:
+        self._pushing = False
+        if ok:
+            self._push_attempts = 0
+            if self.cfg.push_pending:
+                self.cfg.push_pending = False
+                self.cfg.save(config_path())
+            return
+        # 连续失败（插件没跑 / 值被拒）就放弃这一轮，清标记让远端配置能正常下发；
+        # 否则会一直卡在「等本机推送」，连网页端改开关都不生效了。
+        if self._push_attempts >= 6:
+            self._push_attempts = 0
+            if self.cfg.push_pending:
+                self.cfg.push_pending = False
+                self.cfg.save(config_path())
+                _log_exc("push config gave up", RuntimeError("回写插件连续失败 6 次"))
+
     def _apply_config(self) -> None:
         """设置保存后立即生效，不需要重启。"""
-        self._sound.enabled = bool(self.cfg.sound_enabled)
-        self._sound.volume = float(self.cfg.sound_volume or 0.6)
+        self._sync_sound_config()
         self._apply_size()
         self._snap_back_into_screen()
         # 尺寸变了：面板/气泡要跟着重排
         self._sync_floating_windows()
         self.update()
+        # 关键：把这次改动同步给插件，否则下次启动会被插件里的旧值覆盖
+        self._push_config(fresh=True)
 
     def _clamp_into_screen(self) -> None:
         """兼容旧调用：等同于 _snap_back_into_screen。"""

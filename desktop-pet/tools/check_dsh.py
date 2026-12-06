@@ -16,6 +16,10 @@ EXPECTED_KEYS = [
     "soundOnWaiting", "activeWindowMs", "includeSubagents", "debugLog",
     "petEnabled", "petSize", "petShowLamp",
     "petShowProgress", "petShowBubble", "petSoundEnabled",
+    # 2026-11-16 桌面球提示音细分
+    "petSoundOnSuccess", "petSoundOnError", "petSoundOnWaiting",
+    "petSoundSuccessVolume", "petSoundErrorVolume", "petSoundWaitingVolume",
+    "petSoundSuccessFile", "petSoundErrorFile", "petSoundWaitingFile",
 ]
 
 

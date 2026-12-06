@@ -40,6 +40,8 @@ from PySide6.QtGui import (
     QTransform,
 )
 
+import art
+
 # ── 配色 ──────────────────────────────────────────────────────────────────
 SHELL_DEEP = QColor(0x5B, 0x3A, 0x8E)     # 深紫（壳顶阴影）
 SHELL_MID = QColor(0x8B, 0x63, 0xC4)      # 主紫
@@ -73,14 +75,25 @@ def ease_out_back(t: float, overshoot: float = 0.12) -> float:
 
 
 # ── 球形底 ────────────────────────────────────────────────────────────────
-def draw_ball_face(p: QPainter, cx: float, cy: float, r: float) -> None:
-    """圆形球体白底（极轻竖向渐变，避免死白显得扁平）。"""
+def draw_ball_face(p: QPainter, cx: float, cy: float, r: float,
+                   disabled: bool = False) -> None:
+    """圆形球体白底（极轻竖向渐变，避免死白显得扁平）。
+
+    disabled=True 时画断连用的灰底：整颗球「像不可用的按钮」。
+    灰底直接走 art.disabled_gray（与珍珠蚌帧同一条映射），白底三个渐变点
+    分别按 255 / 250 / 242 的亮度算出来，避免「亮底 + 暗壳」的错层感。
+    """
     p.save()
     p.setPen(Qt.PenStyle.NoPen)
     grad = QLinearGradient(cx, cy - r, cx, cy + r)
-    grad.setColorAt(0.00, QColor(0xFF, 0xFF, 0xFF))
-    grad.setColorAt(0.72, QColor(0xFC, 0xFA, 0xFF))
-    grad.setColorAt(1.00, QColor(0xF2, 0xEE, 0xFA))
+    if disabled:
+        for at, lum in ((0.00, 255.0), (0.72, 250.0), (1.00, 242.0)):
+            v = art.disabled_gray(lum)
+            grad.setColorAt(at, QColor(v, v, v))
+    else:
+        grad.setColorAt(0.00, QColor(0xFF, 0xFF, 0xFF))
+        grad.setColorAt(0.72, QColor(0xFC, 0xFA, 0xFF))
+        grad.setColorAt(1.00, QColor(0xF2, 0xEE, 0xFA))
     p.setBrush(QBrush(grad))
     p.drawEllipse(QPointF(cx, cy), r, r)
     p.restore()

@@ -2,7 +2,8 @@
 """DSH 鲸鱼悬浮球（桌面版）。
 
 一个独立小窗口：透明、置顶、可在整个桌面拖动。
-状态与进度从 DSH 的本地接口读取，纯只读，不写任何 DSH 数据。
+状态与进度从 DSH 的本地接口读取；唯一会写 DSH 的地方是本机改外观后
+把配置 PATCH 回插件（见 StateClient.push_config），其余全部只读。
 
 与 maid-whale 的区别：不打包图片素材，鲸鱼由代码绘制；
 状态灯/进度环全部实时渲染，皮肤见 skins/ 目录。
@@ -36,7 +37,15 @@ LAMP_RULES: dict[str, tuple[tuple[int, int, int], int]] = {
     "WORKING": ((0x3B, 0x9B, 0xF0), 2200),
     "WAITING": ((0xF2, 0xA5, 0x2E), 850),
     "ERROR": ((0xE8, 0x4B, 0x55), 0),
-    "DISCONNECTED": ((0x8A, 0x99, 0xAD), 0),
+    # 断连（未连接 DSH）：2026-11-16 主人要求「当成不可用状态」——
+    # 整颗球按白色空闲态压暗成灰、外圈阴影变黑灰。
+    # 旧值是灰蓝 (0x8A,0x99,0xAD)，会被 _nearest_palette 归到 blue，
+    # 断连时珍珠闪蓝光，看着像在干活（P0）。改用中性黑灰后：
+    #   · 光晕拿到的是黑灰 → 外圈变成暗影，不再是状态色；
+    #   · 调色板按「低饱和 → white」走白色珍珠（见 shell_anim._nearest_palette）；
+    #   · 球体整体走灰阶映射变「不可用」（shell_anim.set_disabled /
+    #     art.disabled_gray + shell.draw_ball_face(disabled=True)）。
+    "DISCONNECTED": ((0x52, 0x53, 0x56), 0),
 }
 
 STATE_LABEL = {
@@ -186,11 +195,26 @@ class PetConfig:
     show_progress: bool = True
     show_bubble: bool = True
     bubble_ttl_ms: int = 4000
-    ball_size: int = 96   # 2026-11-05 主人要求默认调大（原 50 偏小，看不清珍珠蚌细节）
+    ball_size: int = 70   # 2026-11-16 主人定：默认 70px（1px 步长可调）
+    # 提示音（2026-11-16）：每个事件可单独换文件、单独调音量。
+    # 文件为空 = 用内置 sounds/<kind>.wav（已归一化到 -19.5 LUFS）。
+    sound_success_file: str = ""
+    sound_error_file: str = ""
+    sound_waiting_file: str = ""
+    sound_success_volume: float = 1.0
+    sound_error_volume: float = 1.0
+    sound_waiting_volume: float = 1.0
+    # 与网页端「高级」组同名的两项（2026-11-16 对齐两个设置界面）
+    include_subagents: bool = False
+    debug_log: bool = True
     position: str = "right-bottom"  # 四角之一
     port: int = DEFAULT_PORT
     x: int | None = None  # 自由坐标（优先于 position）
     y: int | None = None
+    # 本机改过外观但还没成功回写插件（见 StateClient.push_config）。
+    # 落盘保存，跨重启也不丢：下次连上插件先把本机值推上去，再接受插件推送，
+    # 否则「改成 65px → 重启 → 变回 70px」这个 bug 还会从另一条路径回来。
+    push_pending: bool = False
 
     @classmethod
     def load(cls, path: Path) -> "PetConfig":
@@ -223,6 +247,18 @@ class PetConfig:
             self.show_progress,
             self.show_bubble,
             self.ball_size,
+            self.sound_on_success,
+            self.sound_on_error,
+            self.sound_on_waiting,
+            self.sound_success_file,
+            self.sound_error_file,
+            self.sound_waiting_file,
+            self.sound_success_volume,
+            self.sound_error_volume,
+            self.sound_waiting_volume,
+            self.sound_volume,
+            self.include_subagents,
+            self.debug_log,
         )
         # 键名映射：DSH 配置键 -> 本机字段
         mapping = {
@@ -231,6 +267,8 @@ class PetConfig:
             "petShowLamp": "show_lamp",
             "petShowProgress": "show_progress",
             "petShowBubble": "show_bubble",
+            "includeSubagents": "include_subagents",
+            "debugLog": "debug_log",
         }
         for src, dst in mapping.items():
             if src in remote:
@@ -242,6 +280,30 @@ class PetConfig:
                 size = self.ball_size
             self.ball_size = max(28, min(256, size))
 
+        # 提示音：每个事件的开关 / 文件 / 独立音量（2026-11-16）
+        sound_map = {
+            "petSoundOnSuccess": "sound_on_success",
+            "petSoundOnError": "sound_on_error",
+            "petSoundOnWaiting": "sound_on_waiting",
+            "petSoundSuccessFile": "sound_success_file",
+            "petSoundErrorFile": "sound_error_file",
+            "petSoundWaitingFile": "sound_waiting_file",
+        }
+        for src, dst in sound_map.items():
+            if src in remote:
+                setattr(self, dst, str(remote[src] or ""))
+        for src, dst in (
+            ("petSoundSuccessVolume", "sound_success_volume"),
+            ("petSoundErrorVolume", "sound_error_volume"),
+            ("petSoundWaitingVolume", "sound_waiting_volume"),
+            ("soundVolume", "sound_volume"),
+        ):
+            if src in remote:
+                try:
+                    setattr(self, dst, max(0.0, min(1.0, float(remote[src]))))
+                except (TypeError, ValueError):
+                    pass
+
         after = (
             self.enabled,
             self.sound_enabled,
@@ -249,8 +311,61 @@ class PetConfig:
             self.show_progress,
             self.show_bubble,
             self.ball_size,
+            self.sound_on_success,
+            self.sound_on_error,
+            self.sound_on_waiting,
+            self.sound_success_file,
+            self.sound_error_file,
+            self.sound_waiting_file,
+            self.sound_success_volume,
+            self.sound_error_volume,
+            self.sound_waiting_volume,
+            self.sound_volume,
+            self.include_subagents,
+            self.debug_log,
         )
         return before != after
+
+    def remote_patch(self) -> dict:
+        """本机外观配置对应的「插件侧键值」，用于回写给 DSH 设置页。
+
+        键名必须和 DSH 插件 schema 一致（见 index.js 的 CONFIG_KEYS）：
+        petEnabled / petSoundEnabled / petShowLamp / petShowProgress /
+        petShowBubble / petSize。
+        """
+        return {
+            "petEnabled": bool(self.enabled),
+            "petSoundEnabled": bool(self.sound_enabled),
+            "petShowLamp": bool(self.show_lamp),
+            "petShowProgress": bool(self.show_progress),
+            "petShowBubble": bool(self.show_bubble),
+            # 2026-11-16：主人要求球径按 1px 调，插件 schema 的 step(2) 已去掉，
+            # 所以这里只夹范围，不再往偶数上规整。
+            "petSize": self.clamped_size(),
+            # 提示音：每个事件独立的开关 / 文件 / 音量
+            "petSoundOnSuccess": bool(self.sound_on_success),
+            "petSoundOnError": bool(self.sound_on_error),
+            "petSoundOnWaiting": bool(self.sound_on_waiting),
+            "petSoundSuccessVolume": round(float(self.sound_success_volume), 2),
+            "petSoundErrorVolume": round(float(self.sound_error_volume), 2),
+            "petSoundWaitingVolume": round(float(self.sound_waiting_volume), 2),
+            "petSoundSuccessFile": str(self.sound_success_file or ""),
+            "petSoundErrorFile": str(self.sound_error_file or ""),
+            "petSoundWaitingFile": str(self.sound_waiting_file or ""),
+            # 总音量：和网页端共用同一个 soundVolume（网页的进程提示音也用它）
+            "soundVolume": round(float(self.sound_volume or 0.6), 2),
+            # 与网页端「高级」组同名：改了要一起变
+            "includeSubagents": bool(self.include_subagents),
+            "debugLog": bool(self.debug_log),
+        }
+
+    def clamped_size(self) -> int:
+        """球径夹到 28..256（1px 步长，奇数也合法）。"""
+        try:
+            size = int(round(float(self.ball_size or 70)))
+        except (TypeError, ValueError):
+            size = 70
+        return max(28, min(256, size))
 
     def save(self, path: Path) -> None:
         try:
@@ -298,6 +413,37 @@ class StateClient:
         self.port = int(port)
         if self.port not in self._known_ports:
             self._known_ports.insert(0, self.port)
+
+    def push_config(self, patch: dict, timeout: float = 1.5) -> bool:
+        """把本机改动写回插件：PATCH /plugins/dsh-whale-ball/config。
+
+        为什么需要这条通道（2026-11-16 主人报的 bug）：
+          插件每次启动都会把自己的配置推给桌宠（apply_remote）。本机在设置页里
+          改的东西只存在 pet-config.json 里，没有回写插件 → 下次重启又被插件里
+          的旧值覆盖（「改成 65px，重启又变回 70px」）。
+        所以本机一改就顺手 PATCH 回插件，两边永远是同一个值。
+
+        失败不抛异常：插件没跑 / 还没连上时就静默放弃，本机配置仍然是新的，
+        下次连上后自然会被推到插件。
+        """
+        if not isinstance(patch, dict) or not patch:
+            return False
+        try:
+            url = "http://127.0.0.1:%d/plugins/dsh-whale-ball/config" % int(self.port)
+            body = json.dumps(patch, ensure_ascii=False).encode("utf-8")
+            req = urllib.request.Request(
+                url,
+                data=body,
+                method="PATCH",
+                headers={
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return 200 <= int(getattr(resp, "status", 200)) < 300
+        except Exception:
+            return False
 
     # ── 单次探测 ──
     def _probe(self, port: int, timeout: float = 0.35) -> dict[str, Any] | None:
@@ -468,6 +614,32 @@ def app_dir() -> Path:
 
 def config_path() -> Path:
     return app_dir() / "pet-config.json"
+
+
+def app_version() -> str:
+    """读插件版本号（跟 DSH 设置页显示的是同一个数）。
+
+    版本号只存在一处：插件包的 `package.json`。桌宠 exe 就装在插件目录里
+    （`desktop-pet/dist/DSH鲸鱼悬浮球/`），往上走几层就能找到它；
+    源码态是 `desktop-pet/`，同样往上走一层。找不到就给 "?"，
+    绝不编一个假版本号出来。
+    """
+    here = app_dir()
+    for _ in range(5):
+        pkg = here / "package.json"
+        try:
+            if pkg.is_file():
+                data = json.loads(pkg.read_text(encoding="utf-8"))
+                ver = str(data.get("version") or "").strip()
+                if ver:
+                    return ver
+        except Exception:
+            pass
+        parent = here.parent
+        if parent == here:
+            break
+        here = parent
+    return "?"
 
 
 def skins_dir() -> Path:

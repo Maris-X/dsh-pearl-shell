@@ -56,11 +56,21 @@ window.__ModuleLoader__.load({
       debugLog: true,
       // ── 桌面悬浮球（独立 exe，浮在所有窗口之上）──
       petEnabled: true,
-      petSize: 50,
+      petSize: 70,
       petShowLamp: true,
       petShowProgress: true,
       petShowBubble: true,
-      petSoundEnabled: true
+      petSoundEnabled: true,
+      // 桌面球提示音细分（2026-11-16）：每个事件独立开关/文件/音量
+      petSoundOnSuccess: true,
+      petSoundOnError: true,
+      petSoundOnWaiting: true,
+      petSoundSuccessVolume: 1,
+      petSoundErrorVolume: 1,
+      petSoundWaitingVolume: 1,
+      petSoundSuccessFile: "",
+      petSoundErrorFile: "",
+      petSoundWaitingFile: ""
     };
     var CONFIG_KEYS = Object.keys(CONFIG_DEFAULTS);
     var STATE_SOUNDS = { SUCCESS: "success", ERROR: "error", WAITING: "waiting" };
@@ -90,6 +100,10 @@ window.__ModuleLoader__.load({
         petShowProgress: "显示进度环",
         petShowBubble: "显示气泡提示",
         petSoundEnabled: "播放状态提示音",
+        // 桌面球三个音效的独立音量 / 文件（文件只能在桌宠设置页里选）
+        petSoundVolumeHint: "音量（在总音量基础上再乘）",
+        petSoundFileHint: "音频文件在桌宠设置页里选择；这里只控制音量",
+        petSoundBuiltin: "内置",
         soundEnabled: "启用提示音",
         soundVolume: "音量",
         soundOnSuccess: "任务成功时提示",
@@ -141,6 +155,9 @@ window.__ModuleLoader__.load({
         petShowProgress: "Show the progress ring",
         petShowBubble: "Show bubble messages",
         petSoundEnabled: "Play status sounds",
+        petSoundVolumeHint: "Volume (multiplied by the master volume)",
+        petSoundFileHint: "Pick the audio file in the desktop pet's settings; this only sets volume",
+        petSoundBuiltin: "Built-in",
         soundEnabled: "Enable sounds",
         soundVolume: "Volume",
         soundOnSuccess: "Chime on success",
@@ -718,6 +735,36 @@ window.__ModuleLoader__.load({
           );
         }
 
+        // 桌面球单个音效：文件名（只读）+ 独立音量滑块。
+        // 文件本身只能在桌宠设置页里选（浏览器读不到本地文件），
+        // 但两边的「音量」是同一份配置，改了会互相看到。
+        function soundRow(suffix, label) {
+          var volKey = "petSound" + suffix + "Volume";
+          var fileKey = "petSound" + suffix + "File";
+          var vol = clamp(num(draft[volKey], 1), 0, 1);
+          var file = String(draft[fileKey] || "");
+          var shown = file ? String(file).split(/[\\/]/).pop() : t("petSoundBuiltin");
+          return h(
+            "div",
+            { className: "__dwb_row" },
+            h("span", { className: "__dwb_rowLabel" }, label),
+            h("span", { className: "__dwb_value", title: file || "" }, shown),
+            h("input", {
+              className: "__dwb_range",
+              type: "range",
+              min: 0,
+              max: 100,
+              step: 5,
+              value: String(Math.round(vol * 100)),
+              disabled: !draft.petSoundEnabled,
+              onChange: function (ev) {
+                set(volKey, clamp(num(ev.target.value, 100), 0, 100) / 100);
+              }
+            }),
+            h("span", { className: "__dwb_value" }, Math.round(vol * 100) + "%")
+          );
+        }
+
         var snapshot = pick(state, "snapshot") || {};
         var progress = pick(snapshot, "progress");
         var events = (pick(state, "events") || []).slice(-10).reverse();
@@ -728,7 +775,8 @@ window.__ModuleLoader__.load({
           "div",
           { className: "__dwb_root" },
           h("h2", { className: "__dwb_hTitle" }, t("title")),
-          h("p", { className: "__dwb_intro" }, t("intro")),
+          h("p", { className: "__dwb_intro" },
+            t("intro") + " · 版本 v" + String(pick(state, "version") || "?")),
 
           h(
             "section",
@@ -819,14 +867,12 @@ window.__ModuleLoader__.load({
                 type: "range",
                 min: 28,
                 max: 256,
-                step: 2,
+                // 2026-11-16：主人要求 1px 步长（后端 schema 的 step(2) 已去掉）
+                step: 1,
                 value: String(num(draft.petSize, CONFIG_DEFAULTS.petSize)),
                 disabled: !draft.petEnabled,
                 onChange: function (ev) {
-                  var raw = clamp(num(ev.target.value, 50), 28, 256);
-                  // 后端 schema 是 step 2，奇数会被拒
-                  var even = Math.round(raw / 2) * 2;
-                  set("petSize", even);
+                  set("petSize", clamp(Math.round(num(ev.target.value, 70)), 28, 256));
                 }
               }),
               h("span", { className: "__dwb_value" }, num(draft.petSize, CONFIG_DEFAULTS.petSize) + "px")
@@ -834,7 +880,11 @@ window.__ModuleLoader__.load({
             checkbox("petShowLamp", t("petShowLamp"), !draft.petEnabled),
             checkbox("petShowProgress", t("petShowProgress"), !draft.petEnabled),
             checkbox("petShowBubble", t("petShowBubble"), !draft.petEnabled),
-            checkbox("petSoundEnabled", t("petSoundEnabled"), !draft.petEnabled)
+            checkbox("petSoundEnabled", t("petSoundEnabled"), !draft.petEnabled),
+            h("p", { className: "__dwb_note" }, t("petSoundFileHint")),
+            soundRow("PetSoundSuccess", "task done", t("previewSuccess")),
+            soundRow("PetSoundError", "error", t("previewError")),
+            soundRow("PetSoundWaiting", "waiting", t("previewWaiting"))
           ),
 
           h(

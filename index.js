@@ -14,11 +14,26 @@
 import { isVolatile } from "@deepseek-ai/cosmokit";
 import z from "@deepseek-ai/schemastery";
 import { spawn } from "node:child_process";
-import { statSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const name = "dsh-whale-ball";
+
+/**
+ * 插件版本号：只认 package.json 这一处，不在这里再写一个常量（会漂）。
+ * 网页设置页和桌宠设置窗口都显示这个值（桌宠自己也会读 package.json，
+ * 见 core.app_version）。
+ */
+const PKG_VERSION = (() => {
+	try {
+		const here = dirname(fileURLToPath(import.meta.url));
+		const pkg = JSON.parse(readFileSync(join(here, "package.json"), "utf8"));
+		return String(pkg.version || "");
+	} catch {
+		return "";
+	}
+})();
 
 /**
  * 硬依赖：sessions（事件流）+ webServer（注册 /state、/config 两个路由）。
@@ -615,11 +630,23 @@ export const Config = z
 		debugLog: v(z.boolean().default(true)).description("保留最近 100 条事件调试日志"),
 		// ── 桌面悬浮球（独立 exe，浮在所有窗口之上）──
 		petEnabled: v(z.boolean().default(true)).description("显示桌面悬浮球（独立小程序）"),
-		petSize: v(z.number().min(28).max(256).step(2).default(96)).description("桌面悬浮球大小（像素）"),
+		petSize: v(z.number().min(28).max(256).default(70)).description("桌面悬浮球大小（像素，1px 步长）"),
 		petShowLamp: v(z.boolean().default(true)).description("桌面球：显示状态光晕"),
 		petShowProgress: v(z.boolean().default(true)).description("桌面球：显示进度环"),
 		petShowBubble: v(z.boolean().default(true)).description("桌面球：显示气泡提示"),
-		petSoundEnabled: v(z.boolean().default(true)).description("桌面球：播放状态提示音")
+		petSoundEnabled: v(z.boolean().default(true)).description("桌面球：播放状态提示音"),
+		// ── 桌面球提示音细分（2026-11-16）──
+		// 每个事件独立的开关 / 音频文件 / 音量。文件由桌宠设置页选择（转换后落到
+		// 桌宠的 sounds/custom/ 下），网页端只展示文件名与音量，不提供文件选择。
+		petSoundOnSuccess: v(z.boolean().default(true)).description("桌面球：任务完成时响一下"),
+		petSoundOnError: v(z.boolean().default(true)).description("桌面球：出错时响一下"),
+		petSoundOnWaiting: v(z.boolean().default(true)).description("桌面球：等待确认时响一下"),
+		petSoundSuccessVolume: v(z.number().min(0).max(1).step(0.05).default(1)).description("桌面球：完成音效音量（在总音量基础上再乘）"),
+		petSoundErrorVolume: v(z.number().min(0).max(1).step(0.05).default(1)).description("桌面球：出错音效音量"),
+		petSoundWaitingVolume: v(z.number().min(0).max(1).step(0.05).default(1)).description("桌面球：等待音效音量"),
+		petSoundSuccessFile: v(z.string().default("")).description("桌面球：完成音效文件（空=内置）"),
+		petSoundErrorFile: v(z.string().default("")).description("桌面球：出错音效文件（空=内置）"),
+		petSoundWaitingFile: v(z.string().default("")).description("桌面球：等待音效文件（空=内置）")
 	})
 	.description("由 DeepSeek Harness 状态驱动的鲸鱼悬浮球");
 
@@ -634,11 +661,20 @@ const defaults = Object.freeze({
 	includeSubagents: false,
 	debugLog: true,
 	petEnabled: true,
-	petSize: 96,
+	petSize: 70,
 	petShowLamp: true,
 	petShowProgress: true,
 	petShowBubble: true,
-	petSoundEnabled: true
+	petSoundEnabled: true,
+	petSoundOnSuccess: true,
+	petSoundOnError: true,
+	petSoundOnWaiting: true,
+	petSoundSuccessVolume: 1,
+	petSoundErrorVolume: 1,
+	petSoundWaitingVolume: 1,
+	petSoundSuccessFile: "",
+	petSoundErrorFile: "",
+	petSoundWaitingFile: ""
 });
 
 const CONFIG_KEYS = Object.freeze(Object.keys(defaults));
@@ -1062,6 +1098,7 @@ function mount(ctx, config = {}) {
 		jsonResponse(res, 200, {
 			ok: true,
 			now: Date.now(),
+			version: PKG_VERSION,
 			config: { ...config$ },
 			soundSeq: board.soundSeq,
 			events: config$.enabled === false ? [] : board.events.slice(0, MAX_EVENTS),

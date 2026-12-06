@@ -68,6 +68,24 @@ def draw_glow(
     p.restore()
 
 
+# ── 断连（DISCONNECTED）「不可用」灰阶映射 ───────────────────────────────
+# 2026-11-16 主人要求：断连时按「白色空闲态」显示，但整颗球调暗调灰，
+# 像不可用的按钮；外圈阴影也变黑灰。
+#
+# 只有一条映射，球底和珍珠蚌素材都用它，否则会出现「亮底 + 暗壳」的错层：
+#   out = LIFT + GAIN × 亮度(0..255)     RGB 三通道取同一个值 = 真去色
+# GAIN < 1 除了压暗还收一档对比，观感是「失活」而不是「单纯变暗」。
+# 档位由主人 2026-11-16 在四张样张里选定：球底 187（比 IDLE 的 220 暗 15%）。
+DISABLED_LIFT = 44
+DISABLED_GAIN = 0.56
+
+
+def disabled_gray(level: float) -> int:
+    """把 0..255 的亮度按「不可用」映射成 0..255 的灰阶值。"""
+    v = int(DISABLED_LIFT + float(level) * DISABLED_GAIN)
+    return max(0, min(255, v))
+
+
 # ── 颜色工具 ──────────────────────────────────────────────────────────────
 def tint(color: QColor, toward_white: float) -> QColor:
     """把颜色往白色提亮（0=原色，1=纯白）。"""

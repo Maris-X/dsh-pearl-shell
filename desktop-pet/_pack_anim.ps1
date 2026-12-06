@@ -77,3 +77,24 @@ if (Test-Path -LiteralPath $sparkleSrc) {
     Write-Host ("  anim/sparkle absent (no sparks)")
 }
 Write-Host ("anim copied to " + $dstAnim)
+
+# Status sounds (2026-11-16): the ball plays WAV files from <exe dir>\sounds,
+# so they must be copied next to the exe as well. Only ship the three built-in
+# WAVs plus any user-imported ones; skip the runtime volume cache (_cache).
+$srcSnd = Join-Path $petDir 'sounds'
+$dstSnd = Join-Path $dstRoot 'sounds'
+if (Test-Path -LiteralPath $srcSnd) {
+    if (Test-Path -LiteralPath $dstSnd) { Remove-Item -LiteralPath $dstSnd -Recurse -Force }
+    New-Item -ItemType Directory -Path $dstSnd | Out-Null
+    Get-ChildItem -LiteralPath $srcSnd -File -Filter *.wav | ForEach-Object {
+        Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $dstSnd $_.Name) -Force
+    }
+    $customSrc = Join-Path $srcSnd 'custom'
+    if (Test-Path -LiteralPath $customSrc) {
+        Copy-Item -LiteralPath $customSrc -Destination (Join-Path $dstSnd 'custom') -Recurse -Force
+    }
+    $n = (Get-ChildItem -LiteralPath $dstSnd -Recurse -File -Filter *.wav).Count
+    Write-Host ("sounds copied (" + $n + " wav)")
+} else {
+    Write-Host ("sounds/ absent (no status sounds)")
+}

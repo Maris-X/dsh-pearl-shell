@@ -23,6 +23,10 @@ EXPECTED_KEYS = [
     "soundOnWaiting", "activeWindowMs", "includeSubagents", "debugLog",
     "petEnabled", "petSize", "petShowLamp",
     "petShowProgress", "petShowBubble", "petSoundEnabled",
+    # 2026-11-16 桌面球提示音细分（每个事件独立开关/文件/音量）
+    "petSoundOnSuccess", "petSoundOnError", "petSoundOnWaiting",
+    "petSoundSuccessVolume", "petSoundErrorVolume", "petSoundWaitingVolume",
+    "petSoundSuccessFile", "petSoundErrorFile", "petSoundWaitingFile",
 ]
 
 PATH = "/plugins/dsh-whale-ball/state"

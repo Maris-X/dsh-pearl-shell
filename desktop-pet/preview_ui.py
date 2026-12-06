@@ -49,7 +49,11 @@ class ShellPreview(QWidget):
     """自绘的状态预览小球（和桌面球同一套绘制 + 动画推进）。"""
 
     # 预览里可选的模拟状态（顺序按「日常最常看到的」排）
-    STATES = ("IDLE", "THINKING", "WORKING", "WAITING", "SUCCESS", "ERROR")
+    # 2026-11-16 补上 DISCONNECTED：断连态改成「白色空闲态压暗成灰」的不可用
+    # 外观后，主人要求设置页里也能直接模拟出来看（真机只在没连上 DSH 时出现，
+    # 平时根本碰不到，没法对着调）。
+    STATES = ("IDLE", "THINKING", "WORKING", "WAITING", "SUCCESS", "ERROR",
+              "DISCONNECTED")
 
     def __init__(self, ball_size: int = 96, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -73,6 +77,11 @@ class ShellPreview(QWidget):
             self._shell_anim = None
 
         self.setMinimumSize(self._size + 40, self._size + 40)
+
+        # 2026-11-16：高度故意**定死**在「球径 + 40」。
+        # 之前只给了最小尺寸，布局的 stretch 会把它撑到三四百像素，
+        # 把整个设置窗口顶得特别高（主人反馈「会很长不让我调整」）。
+        self.setFixedHeight(self._size + 40)
 
         # 30fps，与桌面球的节奏一致
         self._anim = QTimer(self)
@@ -98,6 +107,7 @@ class ShellPreview(QWidget):
     def set_ball_size(self, size: int) -> None:
         self._size = max(48, min(200, int(size)))
         self.setMinimumSize(self._size + 40, self._size + 40)
+        self.setFixedHeight(self._size + 40)
         self.update()
 
     def rewind_idle(self) -> None:
@@ -137,7 +147,9 @@ class ShellPreview(QWidget):
 
         glow_a = alpha
         anim = self._shell_anim
+        disabled = self._state == "DISCONNECTED"
         if anim is not None and anim.ready:
+            anim.set_disabled(disabled)
             pearl_color = accent if self._show_glow else QColor(255, 255, 255)
             pearl_alpha = alpha if self._show_glow else 1.0
             anim.set_glow(pearl_color, pearl_alpha)
@@ -149,7 +161,7 @@ class ShellPreview(QWidget):
         if self._show_glow:
             art.draw_glow(p, accent, glow_a, cx, cy, total / 2.0)
 
-        shell.draw_ball_face(p, cx, cy, ball_r)
+        shell.draw_ball_face(p, cx, cy, ball_r, disabled)
         # 与桌面球同一套预生成序列帧（没素材时退回代码绘制版）
         if anim is not None and anim.ready:
             anim.draw(p, cx, cy, content)
@@ -229,6 +241,12 @@ class PreviewPanel(QWidget):
         s = self.cb_state.currentData()
         if s:
             self.view.set_state(str(s))
+            if s == "DISCONNECTED":
+                # 断连态不存在「进度」，切过去时清掉，别留着上一状态的进度环
+                self.cb_progress.blockSignals(True)
+                self.cb_progress.setCurrentIndex(0)
+                self.cb_progress.blockSignals(False)
+                self.view.set_progress(None)
 
     def _on_progress_changed(self, _idx: int) -> None:
         self.view.set_progress(self.cb_progress.currentData())

@@ -28,6 +28,8 @@ from collections import OrderedDict
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QImage, QPainter
 
+import art
+
 # 4x4 Bayer 抖动矩阵：载入高精度素材时用来打散 8bit 渐变台阶
 _BAYER4 = (
     (0, 8, 2, 10),
@@ -305,8 +307,22 @@ PALETTES = {
 
 
 def _nearest_palette(color: QColor) -> str:
+    """按灯色挑一套调色板；「不是状态色」的低饱和色一律走白珍珠。
+
+    2026-11-16 修 P0：断连态旧色灰蓝 (138,153,173) 的通道差是 35，
+    过不了 `max-min<18` 的判白线，于是被归到 *blue* —— 断连时珍珠发蓝光，
+    看着像在干活。这里补一条饱和度判据：HSV 的 S（(max-min)/max）低于 0.35
+    就不当状态色，灰、白、黑灰都落在这里，直接返回 white。
+    真状态色的 S 都远高于这条线：蓝 0.75、绿 0.73、橙 0.83、红 0.70，不会误伤。
+    """
     r, g, b = color.red(), color.green(), color.blue()
-    if max(r, g, b) - min(r, g, b) < 18:
+    hi = max(r, g, b)
+    lo = min(r, g, b)
+    if hi - lo < 18:
+        return "white"
+    # 饱和度（HSV 里的 S）低于 0.35 就不是状态色：灰、白、黑灰、旧断连灰蓝
+    # （138,153,173 的 S 只有 0.20）都按白珍珠走。
+    if hi > 0 and (hi - lo) / float(hi) < 0.35:
         return "white"
     best, dist = "blue", 1 << 60
     for name, (pr, pg, pb) in PALETTES.items():
@@ -318,9 +334,45 @@ def _nearest_palette(color: QColor) -> str:
     return best
 
 
+# ── 断连（DISCONNECTED）的「不可用」外观 ────────────────────────────────
+# 2026-11-16 主人要求：断连时按「白色空闲态」显示，但整颗球调暗调灰，
+# 像不可用的按钮；外圈阴影也变黑灰（那个由 core.LAMP_RULES 的黑灰色
+# 走 art.draw_glow 直接得到，这里只管球体本身）。
+#
+# 为什么要逐像素重映射、不能只盖一层半透明灰：
+#   白珍珠这套素材的蚌壳本身是**淡紫罗兰**的，盖灰只能把紫降一点饱和度，
+#   实测球面平均通道差还有 21，看着仍是「暗紫色」而不是灰。
+#   所以直接算亮度重映射（映射表见 art.disabled_gray），RGB 取同一个值 → 真去色。
+
+
+def _disabled_frame(img: QImage) -> QImage:
+    """把一帧转成「不可用」的灰阶：去色 + 压暗 + 收对比。
+
+    直接操作 ARGB32 字节，打包环境没有 numpy 也能跑。
+    只改 RGB，alpha 一律保留 —— 轮廓和抗锯齿原样，不会啃掉边缘。
+    """
+    src = img.convertToFormat(QImage.Format.Format_ARGB32)   # 直通 alpha
+    w, h = src.width(), src.height()
+    stride = src.bytesPerLine()
+    data = bytearray(src.constBits())
+    for y in range(h):
+        base = y * stride
+        for x in range(w):
+            i = base + x * 4                      # 内存里是 B,G,R,A
+            b = data[i]
+            g = data[i + 1]
+            r = data[i + 2]
+            lum = (r * 77 + g * 150 + b * 29) >> 8
+            v = art.disabled_gray(lum)
+            data[i] = v
+            data[i + 1] = v
+            data[i + 2] = v
+    out = QImage(bytes(data), w, h, stride, QImage.Format.Format_ARGB32)
+    return out.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
+
+
 class ShellAnimator:
     """按 open_ratio 播放预生成的开合序列帧。素材缺失时 ready=False。"""
-
     def __init__(self, anim_dir: str) -> None:
         self.dir = anim_dir
         self.frames_dir = os.path.join(anim_dir, "frames")
@@ -363,6 +415,9 @@ class ShellAnimator:
         self.sparkle_dir = os.path.join(anim_dir, "sparkle")
         self._sparkle_cache: dict[str, QImage | None] = {}
         self._sparkles = _SparkleField()
+        # 断连「不可用」外观：灰阶帧缓存（按 palette/variant/phys/帧号索引）
+        self._disabled = False
+        self._gray_cache: dict[tuple, QImage] = {}
 
     @staticmethod
     def _scan_size_dirs(root: str) -> list[int]:
@@ -446,10 +501,29 @@ class ShellAnimator:
         """设置珍珠状态色与闪烁亮度；接口名保留。"""
         self._glow = QColor(color)
         self._glow_alpha = max(0.0, min(1.0, float(alpha)))
-        palette = _nearest_palette(self._glow)
-        variant = "normal" if self._glow_alpha >= 0.62 else "dim"
+        if self._disabled:
+            # 断连：永远用白色空闲态那套素材，再走灰阶（见 _disabled_frame）
+            palette, variant = "white", "normal"
+        else:
+            palette = _nearest_palette(self._glow)
+            variant = "normal" if self._glow_alpha >= 0.62 else "dim"
         if (palette, variant) != (self._palette, self._variant):
             self._palette, self._variant = palette, variant
+            self._frames = None
+
+    def set_disabled(self, flag: bool) -> None:
+        """断连「不可用」外观开关：按白色空闲态显示，整颗球去色压暗。
+
+        与 set_steady 一样，由调用方按当前状态告诉播放器——
+        状态语义留在 core.LAMP_RULES，绘制代码不自己猜。
+        """
+        flag = bool(flag)
+        if flag == self._disabled:
+            return
+        self._disabled = flag
+        self._gray_cache.clear()
+        if flag and (self._palette, self._variant) != ("white", "normal"):
+            self._palette, self._variant = "white", "normal"
             self._frames = None
 
     def _target_index(self) -> int:
@@ -733,6 +807,18 @@ class ShellAnimator:
         if self._plan_mode == "breath":
             frame = self._breath_frame(phys) or frame
         picture = self._plan_mode == "breath"
+
+        # 断连「不可用」：白珍珠帧过一遍灰阶映射（去色 + 压暗）。
+        # 按帧号缓存，静态停留时只算一次；开合动画期间最多 25 张。
+        if self._disabled:
+            key = (self._palette, self._variant, phys, self._idx)
+            gray = self._gray_cache.get(key)
+            if gray is None:
+                gray = _disabled_frame(frame)
+                if len(self._gray_cache) > 64:
+                    self._gray_cache.clear()
+                self._gray_cache[key] = gray
+            frame = gray
 
         p.save()
         # 贴图目标用逻辑坐标（Qt 自行乘以 DPR），源图已是物理像素尺寸，
