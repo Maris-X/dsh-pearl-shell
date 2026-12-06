@@ -67,9 +67,9 @@
 
 ## 快速开始
 
-**三步。** 装完之后 DSH 一启动，球就出来了。
+**一条命令。** 桌面球（75 MB 的二进制）会在插件第一次启动时自己下载，你不用手动放文件。
 
-### 第一步：装插件本体
+### 安装（一行）
 
 打开 DSH → **插件** → **添加插件**，粘贴这一行，点安装：
 
@@ -77,48 +77,45 @@
 github:Maris-X/dsh-shell-floatingball
 ```
 
-> 也可以用命令行（`dsh web` 场景）：
-> `dsh plugin --profile <你的 profile> add github:Maris-X/dsh-shell-floatingball`
->
-> 命令行的 `--profile` 要填宿主实际用的名字（常见是 `web` 或 `desktop`）。
-> **注意**：桌面版 DSH 的 profile 由应用自己管，命令装进去的不会出现在桌面端，请用上面的「添加插件」。
+命令行（`dsh web` 场景）等价：
 
-### 第二步：把桌面球放进 dist 目录
-
-下载 [最新 Release](https://github.com/Maris-X/dsh-shell-floatingball/releases/latest) 里的
-`dsh-shell-floatingball-v1.0.0-win64.zip`，解压出来的 `DSH珍珠贝悬浮球\` 整个文件夹放到：
-
-```
-<你的 DSH 安装目录>\profiles\<profile>\vendor\dsh-shell-floatingball\desktop-pet\dist\
+```bash
+dsh plugin --profile <你的 profile> add github:Maris-X/dsh-shell-floatingball
 ```
 
-没有 `dist` 文件夹就自己建一个。放对之后路径长这样：
+命令行的 `--profile` 要填宿主实际用的名字（常见是 `web` 或 `desktop`）。
+**注意**：桌面版 DSH 的 profile 由应用自己管，命令装进去的不会出现在桌面端，请用上面的「添加插件」。
+
+然后**重启一次 DSH**。就完了。
+
+重启后插件发现 `desktop-pet/dist/` 里没有桌面球，会自己去 Releases 拉那份 75 MB 的包，
+解压好再把它拉起来——**只用等一次**（1~3 分钟，视网络），之后每次启动都是秒开。
+过程中可以在 DSH 日志里看到 `桌面球未安装，正在从 Releases 下载` 和 `桌面球已就位`。
+
+球出来之后，建议去设置页把 **球的大小** 和 **提示音** 调成你喜欢的；球可以用鼠标直接拖，位置会记住。
+
+> **为什么不在插件包里直接带球？** 75 MB 的 PyInstaller 产物塞进 npm 包会让每次安装都背上这份体积，
+> 而且它只在 Windows 上有用。按需下载对 macOS / 只想用设置页的人都更划算。
+
+### 如果自动下载失败
+
+公司网络拦 GitHub、下载超时之类的情况，手动放一次就行（放好之后插件不会再下载）：
+
+1. 下 [v1.0.0 的 Release](https://github.com/Maris-X/dsh-shell-floatingball/releases/tag/v1.0.0) 里的
+   `dsh-shell-floatingball-v1.0.0-win64.zip`
+2. 解压出来的 `DSH珍珠贝悬浮球\` 整个文件夹放到
+   `<DSH 安装目录>\profiles\<profile>\vendor\dsh-shell-floatingball\desktop-pet\dist\`（没有 `dist` 就建一个）
+3. 重启 DSH
+
+放对之后路径长这样：
 
 ```
-...\vendor\dsh-shell-floatingball\desktop-pet\dist\DSH珍珠贝悬浮球\DSH珍珠贝悬浮球.exe
+...\desktop-pet\dist\DSH珍珠贝悬浮球\DSH珍珠贝悬浮球.exe
 ```
-
-不想手动点？在 PowerShell 里贴这一段（把 `$dshHome` 换成你的 DSH 目录）：
-
-```powershell
-$dshHome = "E:\DSH"
-$dst = "$dshHome\profiles\desktop\vendor\dsh-shell-floatingball\desktop-pet\dist"
-New-Item -ItemType Directory -Force $dst | Out-Null
-Invoke-WebRequest "https://github.com/Maris-X/dsh-shell-floatingball/releases/latest/download/dsh-shell-floatingball-v1.0.0-win64.zip" -OutFile "$env:TEMP\pearl.zip"
-Expand-Archive "$env:TEMP\pearl.zip" -DestinationPath $dst -Force
-```
-
-### 第三步：重启 DSH
-
-重启后：`设置 → 珍珠贝悬浮球` 里能看到那个分组，桌面上会出现那颗球。
-
-装完第一件事建议去设置页把 **球的大小** 和 **提示音** 调成你喜欢的。球可以用鼠标直接拖，位置会记住。
-
-> 卡住了？先看 [INSTALL.md](INSTALL.md) 的「常见问题」，那里按症状分了类。
 
 ### 只想要设置页，不装桌面球？
 
-完全可以。只做第一步 + 第三步，球不出现也不影响任何东西，设置页照常工作，
+完全可以。只装插件、不管桌面球，球不出现也不影响任何东西，设置页照常工作，
 状态还能通过 `http://127.0.0.1:<端口>/plugins/dsh-shell-floatingball/state` 读到。
 
 ## 安装之后

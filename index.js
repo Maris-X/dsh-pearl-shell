@@ -1235,6 +1235,74 @@ function mount(ctx, config = {}) {
  * 刻意**不**用 ctx.effect 管理：DSH 重载 profile 时 effect 会被执行，
  * 那样一重载就把球杀了。这里挂 process 退出事件，才是"随 DSH 进程"而非"随条目"。
  */
+// ── 桌面球二进制按需下载（2026-12-07）─────────────────────────────────
+// npm / GitHub 装法只带插件本体（几十 KB），75 MB 的 PyInstaller 产物不在包里。
+// 第一次启动发现 exe 缺失就从 Releases 拉一份、解压到 desktop-pet/dist/，
+// 这样用户只需要「装插件」这一条命令。
+const PET_BUNDLE_VERSION = "1.0.0";
+const PET_BUNDLE_URL = "https://github.com/Maris-X/dsh-shell-floatingball/releases/download/"
+	+ `v${PET_BUNDLE_VERSION}/dsh-shell-floatingball-v${PET_BUNDLE_VERSION}-win64.zip`;
+
+/**
+ * 确保 desktop-pet/dist 里有桌宠 exe；没有就下载 + 解压（每个进程只试一次）。
+ * @returns {Promise<boolean>} 最终是否可用
+ */
+function ensurePetBundle(logger) {
+	if (resolvePetExe()) return Promise.resolve(true);
+	if (process.platform !== "win32") return Promise.resolve(false);
+	if (PET_STATE.bundleTried) return PET_STATE.bundlePromise ?? Promise.resolve(false);
+	PET_STATE.bundleTried = true;
+
+	const here = dirname(fileURLToPath(import.meta.url));
+	const dist = join(here, "desktop-pet", "dist");
+	logger.info?.("dsh-shell-floatingball: 桌面球未安装，正在从 Releases 下载（约 75 MB，只需一次）");
+
+	// 路径和 URL 通过环境变量传，避免中文路径在 -Command 里被引号/编码搞坏
+	const script = [
+		"$ErrorActionPreference='Stop'",
+		"$ProgressPreference='SilentlyContinue'",
+		"New-Item -ItemType Directory -Force -Path $env:DSH_PET_DIST | Out-Null",
+		"$tmp = Join-Path $env:TEMP ('dsh-pet-' + [guid]::NewGuid().ToString('N') + '.zip')",
+		"try {",
+		"  Invoke-WebRequest -Uri $env:DSH_PET_URL -OutFile $tmp -UseBasicParsing",
+		"  Expand-Archive -LiteralPath $tmp -DestinationPath $env:DSH_PET_DIST -Force",
+		"} finally {",
+		"  Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue",
+		"}"
+	].join("; ");
+
+	PET_STATE.bundlePromise = new Promise((resolve) => {
+		let child;
+		try {
+			child = spawn("powershell.exe",
+				["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script],
+				{
+					windowsHide: true,
+					env: { ...process.env, DSH_PET_DIST: dist, DSH_PET_URL: PET_BUNDLE_URL }
+				});
+		} catch (error) {
+			logger.warn?.(`dsh-shell-floatingball: 无法启动下载进程（${error?.message ?? error}）`);
+			resolve(false);
+			return;
+		}
+		let stderr = "";
+		child.stderr?.on("data", (chunk) => { stderr += String(chunk); });
+		child.on("error", (error) => {
+			logger.warn?.(`dsh-shell-floatingball: 下载失败（${error?.message ?? error}）`);
+			resolve(false);
+		});
+		child.on("close", (code) => {
+			const ok = code === 0 && Boolean(resolvePetExe());
+			if (ok) logger.info?.("dsh-shell-floatingball: 桌面球已就位");
+			else logger.warn?.(
+				`dsh-shell-floatingball: 桌面球下载失败（exit ${code}）`
+				+ (stderr ? `: ${stderr.trim().slice(0, 300)}` : ""));
+			resolve(ok);
+		});
+	});
+	return PET_STATE.bundlePromise;
+}
+
 function startPetSupervisor(ctx, config, logger) {
 	if (PET_STATE.started) {
 		PET_STATE.refresh(config);
@@ -1242,7 +1310,11 @@ function startPetSupervisor(ctx, config, logger) {
 	}
 	const exe = resolvePetExe();
 	if (!exe) {
-		logger.warn?.("dsh-shell-floatingball: 未找到桌面球 exe，自动启动已跳过");
+		// 第一次装：先下二进制，成功后再回来走正常启动流程
+		ensurePetBundle(logger).then((ok) => {
+			if (ok) startPetSupervisor(ctx, config, logger);
+			else logger.warn?.("dsh-shell-floatingball: 桌面球不可用，可从 Releases 手动下载后解压到 desktop-pet/dist/");
+		});
 		return;
 	}
 	PET_STATE.started = true;
@@ -1363,6 +1435,8 @@ const PET_STATE = {
 	child: undefined,
 	timer: undefined,
 	logger: undefined,
+	bundleTried: false,
+	bundlePromise: undefined,
 	spawn: () => {},
 	kill: () => {},
 	refresh: () => {},
