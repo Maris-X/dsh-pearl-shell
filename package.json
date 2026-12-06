@@ -3,6 +3,21 @@
   "version": "0.2.1",
   "private": true,
   "description": "珍珠贝悬浮球：把 DSH 会话事件翻译成 THINKING/WORKING/WAITING/SUCCESS/ERROR 状态与中文提示文案，并暴露本地调试接口。",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "desktop-pet",
+    "pyside6",
+    "status-indicator"
+  ],
+  "homepage": "https://github.com/Maris-X/dsh-pearl-shell#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Maris-X/dsh-pearl-shell.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Maris-X/dsh-pearl-shell/issues"
+  },
   "type": "module",
   "main": "index.js",
   "exports": {
@@ -14,7 +29,10 @@
     "index.js",
     "client.js",
     "cordis.patch.yml",
-    "PROVENANCE.md"
+    "README.md",
+    "INSTALL.md",
+    "LICENSE",
+    "icon.svg"
   ],
   "license": "BSD-3-Clause",
   "engines": {

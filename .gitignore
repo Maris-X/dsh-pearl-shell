@@ -1,4 +1,4 @@
-# ── 构建产物（体积大、可重新生成，不进仓库）─────────────────────────
+# ── 构建产物（体积大、可重新生成，不进仓库）────────────────────────
 desktop-pet/dist/
 desktop-pet/dist_new/
 desktop-pet/dist_prev_*/
@@ -8,34 +8,34 @@ desktop-pet/build/
 *.pyd
 *.so
 
-# ── Python 缓存 ──────────────────────────────────────────────────
+# ── Python 缓存 ────────────────────────────────────────────────
 __pycache__/
 *.py[cod]
 *$py.class
 
-# ── 排查临时产物 ─────────────────────────────────────────────────
+# ── 排查临时产物 ───────────────────────────────────────────────
 desktop-pet/_probe_archive/
 desktop-pet/repro/
 _backup_*/
 *_beacon/
 
-# ── 本机运行期配置（坐标/端口只对这台机器有意义）────────────────────
+# ── 本机运行期配置（坐标/端口只对这台机器有意义）──────────────────
 desktop-pet/pet-config.json
 desktop-pet/pet-config.saved.json
 
-# ── 日志 ────────────────────────────────────────────────────────
+# ── 日志 ──────────────────────────────────────────────────────
 *.log
 pet-error.log
 wb.log
 
-# ── 编辑器 / 系统 ────────────────────────────────────────────────
+# ── 编辑器 / 系统 ─────────────────────────────────────────────
 .vscode/
 .idea/
 Thumbs.db
 desktop.ini
 .DS_Store
 
-# ── 3D 建模产物（.blend / 渲染图 / 纹理，体积大且非运行时依赖）────────────
+# ── 3D 建模产物（.blend / 渲染图 / 纹理，体积大且非运行时依赖）────
 # 源码脚本留着，产物不进库
 desktop-pet/blender3d/renders/
 desktop-pet/blender3d/textures/
@@ -44,7 +44,7 @@ desktop-pet/blender3d/*.blend1
 desktop-pet/blender3d/project/
 desktop-pet/blender3d/_*.log
 
-# ── blender3d_v2（v2 建模线）：源码脚本入库，渲染产物不入库 ────────────
+# ── blender3d_v2（v2 建模线）：源码脚本入库，渲染产物不入库 ────────
 # 该目录总量约 918 MB，其中 99% 是 Blender 渲染出的 PNG 序列与 .blend，
 # 可重新生成；脚本与 README 是真正的资产，必须入库。
 desktop-pet/blender3d_v2/renders/
@@ -59,8 +59,6 @@ desktop-pet/blender3d_v2/*.mp4
 
 # 设计组交付的母版序列（每色约 95 MB，体积过大，另行归档不入库）
 # 线上实际使用的是下面的 anim/hd 与 anim/breath 预生成帧。
-
-# ── 其它中间产物 ──────────────────────────────────────────────
 desktop-pet/anim_final/
 desktop-pet/anim_v17_16bit/
 desktop-pet/_tmp_nohd/
@@ -69,7 +67,7 @@ desktop-pet/anim/_bak_*/
 desktop-pet/anim/hd/_bak_*/
 *.bak_2*
 
-# ── 设计与预览临时产物（只给主人看，不入库）──────────────────────────
+# ── 设计与预览临时产物（只给作者看，不入库）──────────────────────
 _design/
 desktop-pet/_preview_*.png
 desktop-pet/_preview_*.gif
@@ -82,10 +80,9 @@ _live_*.png
 _screen*.png
 _docs/
 
-# ���� ��������־/������ÿ����Ⱦ����䣬����⣩������������������������������������
+# ── 运行期日志/心跳（每次渲染都会变，不入库）──────────────────────
 desktop-pet/blender3d_v2/*.jsonl
 desktop-pet/blender3d_v2/*.log
 
-
-# sound volume cache (regenerated at runtime, 5% steps)
+# 音效音量缓存（运行时按 5% 步进重新生成）
 desktop-pet/sounds/_cache/

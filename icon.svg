@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="珍珠贝悬浮球">
+  <defs>
+    <linearGradient id="shell" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0" stop-color="#d9b8ff"/>
+      <stop offset="0.55" stop-color="#a978ef"/>
+      <stop offset="1" stop-color="#6f47c9"/>
+    </linearGradient>
+    <linearGradient id="shellDark" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0" stop-color="#b98cf0"/>
+      <stop offset="1" stop-color="#5a37ad"/>
+    </linearGradient>
+    <radialGradient id="pearl" cx="0.34" cy="0.28" r="0.78">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#f7f2fd"/>
+      <stop offset="1" stop-color="#cfc0ea"/>
+    </radialGradient>
+  </defs>
+
+  <!-- 扇形壳：7 片辐条，绕铰点 (64,96) 展开 -->
+  <g fill="url(#shell)">
+    <g transform="translate(64 96) rotate(-54)">
+      <path d="M0 0 L-9 -44 A9 9 0 0 1 9 -44 Z"/>
+    </g>
+    <g transform="translate(64 96) rotate(-36)">
+      <path d="M0 0 L-10 -49 A10 10 0 0 1 10 -49 Z"/>
+    </g>
+    <g transform="translate(64 96) rotate(-18)">
+      <path d="M0 0 L-10 -52 A10 10 0 0 1 10 -52 Z"/>
+    </g>
+    <g transform="translate(64 96)">
+      <path d="M0 0 L-10 -54 A10 10 0 0 1 10 -54 Z"/>
+    </g>
+    <g transform="translate(64 96) rotate(18)">
+      <path d="M0 0 L-10 -52 A10 10 0 0 1 10 -52 Z"/>
+    </g>
+    <g transform="translate(64 96) rotate(36)">
+      <path d="M0 0 L-10 -49 A10 10 0 0 1 10 -49 Z"/>
+    </g>
+    <g transform="translate(64 96) rotate(54)">
+      <path d="M0 0 L-9 -44 A9 9 0 0 1 9 -44 Z"/>
+    </g>
+  </g>
+
+  <!-- 壳根：把辐条收拢起来 -->
+  <ellipse cx="64" cy="96" rx="21" ry="6.5" fill="url(#shellDark)"/>
+
+  <!-- 珍珠 -->
+  <circle cx="64" cy="82" r="13.5" fill="url(#pearl)"/>
+  <circle cx="58.5" cy="76.5" r="3.8" fill="#ffffff" opacity="0.85"/>
+</svg>
