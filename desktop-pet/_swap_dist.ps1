@@ -1,16 +1,32 @@
 # Swap desktop-pet dist directory (ASCII-ONLY file: no Chinese anywhere).
 # The exe/folder name is Chinese, so it is built from codepoints to avoid
 # any encoding problem when PowerShell (GBK default) reads this file.
+#
+# Dev-only helper for the author's machine. Paths can be overridden:
+#   $env:PEARL_SHELL_DIST  = live plugin dist dir   (default: this machine's vendor)
+#   $env:PEARL_SHELL_BUILD = fresh PyInstaller out  (default: <repo>\desktop-pet\dist_new)
+# -DryRun only prints the resolved paths, changes nothing.
+param([switch]$DryRun)
+
 $ErrorActionPreference = 'Stop'
 
 # U+73CD U+73E0 U+8D1D U+60AC U+6D6E U+7403 = the ball's folder/exe name ("DSH" + "pearl shell ball")
 $cn = 'DSH' + [string]::new([char[]]@(0x73CD,0x73E0,0x8D1D,0x60AC,0x6D6E,0x7403))
 
-$dist   = 'E:\DSH\profiles\desktop\vendor\dsh-pearl-shell\desktop-pet\dist'
+$petDir = $PSScriptRoot
+$distDefault = 'E:\DSH\profiles\desktop\vendor\dsh-pearl-shell\desktop-pet\dist'
+$buildDefault = Join-Path $petDir 'dist_new'
+
+$dist   = if ($env:PEARL_SHELL_DIST)  { $env:PEARL_SHELL_DIST }  else { $distDefault }
+$build  = if ($env:PEARL_SHELL_BUILD) { $env:PEARL_SHELL_BUILD } else { $buildDefault }
 $target = Join-Path $dist $cn
-$newDir = Join-Path 'E:\DSH_Chat\DSH_Common\pearl-shell\desktop-pet\dist_new' $cn
+$newDir = Join-Path $build $cn
 $stamp  = Get-Date -Format 'yyyyMMdd_HHmm'
 $oldName = $cn + '_old_' + $stamp
+
+Write-Host ("live dist : " + $dist)
+Write-Host ("new build : " + $newDir)
+if ($DryRun) { Write-Host 'dry run: nothing changed'; exit 0 }
 
 if (-not (Test-Path -LiteralPath $newDir)) { throw ("new dir missing: " + $newDir) }
 

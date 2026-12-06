@@ -1,13 +1,21 @@
 # Pack helper: copy the anim/ assets next to the built exe (ASCII-only file).
 # The pet loads its animation frames from <exe dir>\anim, so they must live
 # beside the exe, not inside _internal.
+#
+# Dev-only helper for the author's machine. Override the paths with:
+#   $env:PEARL_SHELL_PET   = repo's desktop-pet dir (default: this machine's path)
+#   $env:PEARL_SHELL_BUILD = fresh PyInstaller out (default: <desktop-pet>\dist_new)
 $ErrorActionPreference = 'Stop'
 
 $cn = 'DSH' + [string]::new([char[]]@(0x73CD,0x73E0,0x8D1D,0x60AC,0x6D6E,0x7403))
-$petDir = 'E:\DSH_Chat\DSH_Common\pearl-shell\desktop-pet'
+$petDir = if ($env:PEARL_SHELL_PET) { $env:PEARL_SHELL_PET } else { 'E:\DSH_Chat\DSH_Common\pearl-shell\desktop-pet' }
+$buildDir = if ($env:PEARL_SHELL_BUILD) { $env:PEARL_SHELL_BUILD } else { Join-Path $petDir 'dist_new' }
 $srcAnim = Join-Path $petDir 'anim'
-$dstRoot = Join-Path (Join-Path $petDir 'dist_new') $cn
+$dstRoot = Join-Path $buildDir $cn
 $dstAnim = Join-Path $dstRoot 'anim'
+
+Write-Host ("source    : " + $petDir)
+Write-Host ("build out : " + $dstRoot)
 
 if (-not (Test-Path -LiteralPath $dstRoot)) { throw ("build output missing: " + $dstRoot) }
 if (-not (Test-Path -LiteralPath $srcAnim)) { throw ("anim source missing: " + $srcAnim) }

@@ -128,6 +128,10 @@ powershell -ExecutionPolicy Bypass -File _pack_anim.ps1   # 把 anim/ 和 sounds
 也可以双击 exe 单独运行。
 
 > 构建产物不进仓库，仓库里只有源码和素材（约 48 MB 的 PNG 帧）。
+>
+> `_pack_anim.ps1` 和 `_swap_dist.ps1` 是作者本机的发布脚本，默认路径指向作者的目录；
+> 想复用可以设 `PEARL_SHELL_PET`（源码目录）、`PEARL_SHELL_BUILD`（构建输出）、
+> `PEARL_SHELL_DIST`（线上插件目录）覆盖，`_swap_dist.ps1 -DryRun` 只打印解析后的路径、不改任何东西。
 
 ## 测试
 
