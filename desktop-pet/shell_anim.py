@@ -418,6 +418,8 @@ class ShellAnimator:
         # 断连「不可用」外观：灰阶帧缓存（按 palette/variant/phys/帧号索引）
         self._disabled = False
         self._gray_cache: dict[tuple, QImage] = {}
+        # 逐帧「重心对齐」偏移缓存（2026-12-06）：key=(模式,palette,variant,phys,帧号)
+        self._offset_cache: dict[tuple, tuple[float, float]] = {}
 
     @staticmethod
     def _scan_size_dirs(root: str) -> list[int]:
@@ -760,6 +762,49 @@ class ShellAnimator:
         a = _BREATH_GLOW_MIN + (_BREATH_GLOW_MAX - _BREATH_GLOW_MIN) * self._plan_level
         return max(0.0, min(1.0, a))
 
+    # ── 居中补偿（2026-12-06）───────────────────────────────────────────
+    def _frame_offset(self, key: tuple, idx: int, frame: QImage) -> tuple[float, float]:
+        """算这一帧要让「重心」落到画面正中的偏移（单位：帧像素）。
+
+        主人反馈：壳体合上时图案偏上、不在球心。
+        实测（105px 白珍珠）：闭合帧 alpha 质心 y=39.4，画布中心 52.5，
+        **高了 13.1px**；全开帧 52.0 本来就居中。根因是素材渲染机位按
+        「全开态」auto_frame 锁死，闭壳时蚌体整体上移，机位却没跟着调。
+
+        做法：不重渲素材，逐帧量出 alpha 质心、补一个平移量，
+        动画过程中重心始终钉在中心（25 帧从 +12.6 平滑收到 0）。
+        每帧只算一次，结果按 (模式/palette/variant/phys/帧号) 缓存。
+        """
+        ck = (key, idx)
+        hit = self._offset_cache.get(ck)
+        if hit is not None:
+            return hit
+        try:
+            img = frame.convertToFormat(QImage.Format.Format_ARGB32)
+            w, h = img.width(), img.height()
+            stride = img.bytesPerLine()
+            data = bytes(img.constBits())
+            # 采样步长 2：质心精度 ±0.1px，成本降到 1/4
+            sx = sy = sw = 0.0
+            for y in range(0, h, 2):
+                base = y * stride
+                for x in range(0, w, 2):
+                    a = data[base + x * 4 + 3]      # ARGB32 内存序 B,G,R,A
+                    if a > 8:
+                        sx += x * a
+                        sy += y * a
+                        sw += a
+            if sw <= 0:
+                off = (0.0, 0.0)
+            else:
+                off = ((w - 1) / 2.0 - sx / sw, (h - 1) / 2.0 - sy / sw)
+        except Exception:
+            off = (0.0, 0.0)
+        if len(self._offset_cache) > 512:
+            self._offset_cache.clear()
+        self._offset_cache[ck] = off
+        return off
+
     # ── 播放 ──
     def draw(self, p: QPainter, cx: float, cy: float, size: float) -> None:
         """在 (cx, cy) 处画一个直径约 size 的球面图案（size 为**逻辑像素**）。
@@ -824,8 +869,16 @@ class ShellAnimator:
         # 贴图目标用逻辑坐标（Qt 自行乘以 DPR），源图已是物理像素尺寸，
         # 二者相等 → 1:1 映射，不会再有最近邻放大。
         p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+        # 居心补偿（2026-12-06）：按这一帧的 alpha 质心把图案钉到画面中心，
+        # 闭合态（质心高 13px）与开合中段都会被拉回正中。
+        mode = "breath" if picture else "shell"
+        # 呼吸层用 B 层自己的帧号做 key，别拿 A 层的 idx 串味
+        fidx = self._breath_idx if picture else self._idx
+        ox, oy = self._frame_offset((mode, self._palette, self._variant, phys),
+                                    fidx, frame)
+        k = size / float(frame.width() or 1)
         p.drawImage(
-            QRectF(cx - size / 2.0, cy - size / 2.0, size, size),
+            QRectF(cx - size / 2.0 + ox * k, cy - size / 2.0 + oy * k, size, size),
             frame,
             QRectF(0, 0, frame.width(), frame.height()),
         )
