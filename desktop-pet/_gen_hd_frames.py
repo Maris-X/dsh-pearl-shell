@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-r"""鲸鱼悬浮球 —— 珍珠贝序列帧「清晰度增强」离线预生成器（方案 C）
+r"""珍珠贝悬浮球 —— 珍珠贝序列帧「清晰度增强」离线预生成器（方案 C）
 
 为什么离线预生成而不是运行时算：
   1. 打包环境（PyInstaller + PySide6）里没有 numpy，运行时做卷积只能纯 Python 逐像素，
@@ -30,8 +30,8 @@ import time
 import numpy as np
 
 # ---------------------------------------------------------------- 配置
-SRC_ROOT = r"E:\DSH_Chat\DSH_Common\whale-ball\desktop-pet\anim_v17_16bit\frames"
-OUT_ROOT = r"E:\DSH_Chat\DSH_Common\whale-ball\desktop-pet\anim_hd\frames"
+SRC_ROOT = r"E:\DSH_Chat\DSH_Common\pearl-shell\desktop-pet\anim_v17_16bit\frames"
+OUT_ROOT = r"E:\DSH_Chat\DSH_Common\pearl-shell\desktop-pet\anim_hd\frames"
 
 # 目标尺寸：球体在屏幕上的真实物理像素数。
 # 球径 70 逻辑 px × 1.5 DPI = 105 物理 px。

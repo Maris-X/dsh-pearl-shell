@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""DSH 鲸鱼悬浮球 —— 主窗口。
+"""DSH 珍珠贝悬浮球 —— 主窗口。
 
 设计要点：
 - 窗口透明无边框、永远置顶、不在任务栏显示（Tool 窗口）。
-- 白底圆角方块 + 深蓝鲸鱼（造型对齐网页版 WHALE_SVG）。
+- 白底圆角方块 + 深蓝珍珠贝（造型对齐网页版 WHALE_SVG）。
 - 指示灯画在白底左上角内。
 - 进度环画在方块外侧一圈。
 - 拖动用全局坐标，可跨整个桌面。
@@ -169,7 +169,7 @@ class WhaleBall(QWidget):
             | Qt.WindowType.Tool
         )
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
-        self.setWindowTitle("DSH 鲸鱼悬浮球")
+        self.setWindowTitle("DSH 珍珠贝悬浮球")
         self.setCursor(Qt.CursorShape.OpenHandCursor)
         self._apply_size()
 
@@ -242,7 +242,7 @@ class WhaleBall(QWidget):
             pix.fill(Qt.GlobalColor.transparent)
             self.render(pix)
             self._tray = QSystemTrayIcon(QIcon(pix), self)
-            self._tray.setToolTip("DSH 鲸鱼悬浮球")
+            self._tray.setToolTip("DSH 珍珠贝悬浮球")
             tray_menu = QMenu()
             show_act = tray_menu.addAction("显示 / 隐藏悬浮球")
             show_act.triggered.connect(self.toggle_visibility)

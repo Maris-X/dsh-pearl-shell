@@ -1,6 +1,6 @@
-# dsh-whale-ball 宿主契约（DSH Desktop 0.2.1-rc.1）
+# dsh-pearl-shell 宿主契约（DSH Desktop 0.2.1-rc.1）
 
-> 目的：让 `dsh-whale-ball` 的客户端半侧**在任何情况下都不会导致 Web 起不来**。
+> 目的：让 `dsh-pearl-shell` 的客户端半侧**在任何情况下都不会导致 Web 起不来**。
 > 每条结论都附「文件 : 行号 + 原文摘录」。行号以本机实际安装的 0.2.1-rc.1 为准。
 > 证据根：
 > - 宿主（只读）：`E:\DSH_Chat\DSH_Common\.asar-tmp\dsh\node_modules\@deepseek-ai\`（= `E:\DeepseekHarness\resources\app.asar\dsh\`）
@@ -31,7 +31,7 @@
 
 ```js
 window.__ModuleLoader__.load({
-  id: "dsh-whale-ball",
+  id: "dsh-pearl-shell",
   factory: (require) => {
     const React = require("react")            // 平台种子词，永远可用
     const { jsx } = require("react/jsx-runtime")
@@ -39,7 +39,7 @@ window.__ModuleLoader__.load({
     const inject = ["slots", "configForms"]   // cordis 服务名，不是包名
     const apply = (ctx) => {
       ctx.slots.inject("settings.plugins.tab", () => ctx.slots.register(
-        { name: "settings.plugins.tab", id: "whale-ball", order: 60, label: () => "小鲸鱼悬浮球" },
+        { name: "settings.plugins.tab", id: "pearl-shell", order: 60, label: () => "珍珠贝悬浮球" },
         () => React.createElement("div", null, "hello"),
       ))
     }
@@ -175,7 +175,7 @@ const require = (spec) => {
 throw new Error(`client-modules: cannot resolve "${specifier}" — not a seed word, not a materialized module, and not a row in the boot graph (the runtime mirror of the bundle purity gate)`);
 ```
 
-**结论**：`dsh.client.inject`/`external` 本身写错包名不会直接抛；真正让整个 Web 起不来的是**bundle 里 `require()` 了一个没有供给方的 specifier**（即 L840）。声明字段的作用是「把供给方排到消费方之前」；声明与实际 require 不一致 → 供给方没到 → L840。所以：**`inject`/`external` 必须与 bundle 里真实出现的 `require()` 严格一一对应**，而 whale-ball 只要只用 11 个种子词，就一个都不用声明。
+**结论**：`dsh.client.inject`/`external` 本身写错包名不会直接抛；真正让整个 Web 起不来的是**bundle 里 `require()` 了一个没有供给方的 specifier**（即 L840）。声明字段的作用是「把供给方排到消费方之前」；声明与实际 require 不一致 → 供给方没到 → L840。所以：**`inject`/`external` 必须与 bundle 里真实出现的 `require()` 严格一一对应**，而 pearl-shell 只要只用 11 个种子词，就一个都不用声明。
 
 ### 1.6 `@deepseek-ai/cordis` 实际版本
 
@@ -400,7 +400,7 @@ ctx.slots.inject("settings.plugins.tab", () => ctx.slots.register({
   name: "settings.plugins.tab", id: "aqua", order: 20, label: () => "Aqua 玻璃主题", ...
 ```
 
-**React #130（undefined element type）＝ 槽位名不存在 → `renderSlot` 拿不到组件 → 渲染 `undefined`。** 所以设置页白屏**不是**组件写错，而是**槽位名写错**。whale-ball 一律只用第 3.1 节表里的名字。
+**React #130（undefined element type）＝ 槽位名不存在 → `renderSlot` 拿不到组件 → 渲染 `undefined`。** 所以设置页白屏**不是**组件写错，而是**槽位名写错**。pearl-shell 一律只用第 3.1 节表里的名字。
 
 ### 3.4 注册 API 形态（不要写成 `register(name, Component)`）
 
@@ -524,7 +524,7 @@ var mirror = ctx.configForms.describe();
 
 ### 4.5 懒获取（服务可能晚于本插件就绪）
 
-`dsh-self-improved\client.js:946-969` 的写法是「不要在模块顶层抓 `ctx.configForms`，在需要时经 `ctx` 取，并 try/catch」。whale-ball 照做。
+`dsh-self-improved\client.js:946-969` 的写法是「不要在模块顶层抓 `ctx.configForms`，在需要时经 `ctx` 取，并 try/catch」。pearl-shell 照做。
 
 ### 4.6 `settingsScope` 已不存在
 
@@ -552,7 +552,7 @@ var mirror = ctx.configForms.describe();
 
 **这些包没有可安装的实体**（宿主 `@deepseek-ai` 目录下无对应目录），只在前端 bundle 内以种子词存在。所以：**不要在 `dependencies`/`peerDependencies` 里写它们去装**，也不要写进 `dsh.client.external`。
 
-如果 whale-ball 需要种子表**之外**的第三方库（如 `clsx`、`date-fns`）：**自己 bundle 进去**（构建期打进 `client.js`），**不要**指望运行时解析 —— 运行时会走 L840/L886 抛错。
+如果 pearl-shell 需要种子表**之外**的第三方库（如 `clsx`、`date-fns`）：**自己 bundle 进去**（构建期打进 `client.js`），**不要**指望运行时解析 —— 运行时会走 L840/L886 抛错。
 
 ---
 
@@ -581,7 +581,7 @@ var mirror = ctx.configForms.describe();
 
 ### 路线 B：完全不声明 `dsh.client`，走宿主半侧注入（**推荐，最安全**）
 
-同类插件 `dsh-whale-widget`（同名「小鲸鱼」挂件）就是这么做的，而且它有 0.2.x 桌面端实战结论：
+同类插件 `dsh-whale-widget`（同名「珍珠贝」挂件）就是这么做的，而且它有 0.2.x 桌面端实战结论：
 
 `E:\DSH\profiles\desktop\node_modules\dsh-whale-widget\package.json:31-35`（**无 `dsh.client`**，只有 bundle patch）
 
@@ -670,7 +670,7 @@ case"script":{const i=document.createElement("script");i.textContent=r.text,(r.p
 
 **代价**：拿不到 `ctx.slots`（那是客户端 cordis 侧的服务），UI 需自己 `document.createElement` 挂载（`dsh-whale-widget` 即如此，其 `assets/whale-widget.js` 是纯 DOM 实现）。
 
-> 若 whale-ball **必须**进设置页槽位（`settings.plugins.tab`），就走路线 A；否则走路线 B。**不要混**：路线 B 的包不要声明 `dsh.client`。
+> 若 pearl-shell **必须**进设置页槽位（`settings.plugins.tab`），就走路线 A；否则走路线 B。**不要混**：路线 B 的包不要声明 `dsh.client`。
 
 ---
 

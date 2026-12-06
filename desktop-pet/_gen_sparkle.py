@@ -21,7 +21,7 @@ import os
 
 import numpy as np
 
-ANIM = r"E:\DSH_Chat\DSH_Common\whale-ball\desktop-pet\anim"
+ANIM = r"E:\DSH_Chat\DSH_Common\pearl-shell\desktop-pet\anim"
 OUT_DIR = os.path.join(ANIM, "sparkle")
 SIZE = 48
 C = (SIZE - 1) / 2.0
@@ -109,7 +109,7 @@ def main():
         for ch in range(3):
             sheet[pad:pad + SIZE * Z, x0:x0 + SIZE * Z, ch] = (
                 40.0 + a8 * (c[ch] - 40.0))
-    prev = os.path.join(r"E:\DSH_Chat\DSH_Common\whale-ball\_design",
+    prev = os.path.join(r"E:\DSH_Chat\DSH_Common\pearl-shell\_design",
                         "_STAR_sprite预览_四色_8x.png")
     Image.fromarray(np.clip(sheet, 0, 255).astype(np.uint8)).save(prev)
     print("  四色预览:", prev)

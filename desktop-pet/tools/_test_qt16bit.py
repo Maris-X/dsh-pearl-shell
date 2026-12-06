@@ -11,8 +11,8 @@ from PySide6.QtWidgets import QApplication
 
 app = QApplication.instance() or QApplication([])
 
-D16 = r"E:\DSH_Chat\DSH_Common\whale-ball\desktop-pet\blender3d_v2\frames_v17_16bit"
-D8 = r"E:\DSH_Chat\DSH_Common\whale-ball\desktop-pet\blender3d_v2\frames_v17"
+D16 = r"E:\DSH_Chat\DSH_Common\pearl-shell\desktop-pet\blender3d_v2\frames_v17_16bit"
+D8 = r"E:\DSH_Chat\DSH_Common\pearl-shell\desktop-pet\blender3d_v2\frames_v17"
 
 print("=== Qt 支持的高精度格式 ===")
 fmts = [n for n in dir(QImage.Format) if "64" in n or "16" in n]

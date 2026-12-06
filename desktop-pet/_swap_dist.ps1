@@ -3,12 +3,12 @@
 # any encoding problem when PowerShell (GBK default) reads this file.
 $ErrorActionPreference = 'Stop'
 
-# U+9CB8 U+9C7C U+60AC U+6D6E U+7403 = the ball's folder/exe name ("DSH" + those)
-$cn = 'DSH' + [string]::new([char[]]@(0x9CB8,0x9C7C,0x60AC,0x6D6E,0x7403))
+# U+73CD U+73E0 U+8D1D U+60AC U+6D6E U+7403 = the ball's folder/exe name ("DSH" + "pearl shell ball")
+$cn = 'DSH' + [string]::new([char[]]@(0x73CD,0x73E0,0x8D1D,0x60AC,0x6D6E,0x7403))
 
-$dist   = 'E:\DSH\profiles\desktop\vendor\dsh-whale-ball\desktop-pet\dist'
+$dist   = 'E:\DSH\profiles\desktop\vendor\dsh-pearl-shell\desktop-pet\dist'
 $target = Join-Path $dist $cn
-$newDir = Join-Path 'E:\DSH_Chat\DSH_Common\whale-ball\desktop-pet\dist_new' $cn
+$newDir = Join-Path 'E:\DSH_Chat\DSH_Common\pearl-shell\desktop-pet\dist_new' $cn
 $stamp  = Get-Date -Format 'yyyyMMdd_HHmm'
 $oldName = $cn + '_old_' + $stamp
 
@@ -30,7 +30,7 @@ if (Test-Path -LiteralPath $oldCfg) {
 # inside that window; retry a few times.
 $ok = $false
 for ($i = 1; $i -le 20; $i++) {
-    Get-Process | Where-Object { $_.Path -like '*dsh-whale-ball*' } |
+    Get-Process | Where-Object { $_.Path -like '*dsh-pearl-shell*' } |
         ForEach-Object { try { Stop-Process -Id $_.Id -Force } catch {} }
     Start-Sleep -Milliseconds 100
     try {

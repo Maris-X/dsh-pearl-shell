@@ -2,7 +2,7 @@
 """桌面悬浮球进程管理（宿主侧）。
 
 职责：
-  1. 启动：DSH 起来后，若配置允许，自动拉起 DSH鲸鱼悬浮球.exe
+  1. 启动：DSH 起来后，若配置允许，自动拉起 DSH珍珠贝悬浮球.exe
   2. 停止：DSH 退出时结束它（不留孤儿进程）
   3. 看护：进程意外退出后按退避策略重启
 
@@ -23,9 +23,9 @@ from pathlib import Path
 
 # exe 相对插件目录的候选路径（源码态 / 安装态都要能找到）
 EXE_CANDIDATES = [
-    "desktop-pet/dist/DSH鲸鱼悬浮球/DSH鲸鱼悬浮球.exe",
-    "pet/DSH鲸鱼悬浮球.exe",
-    "DSH鲸鱼悬浮球.exe",
+    "desktop-pet/dist/DSH珍珠贝悬浮球/DSH珍珠贝悬浮球.exe",
+    "pet/DSH珍珠贝悬浮球.exe",
+    "DSH珍珠贝悬浮球.exe",
 ]
 
 
@@ -71,7 +71,7 @@ class PetSupervisor:
     def _log(self, msg: str) -> None:
         try:
             if self.logger is not None:
-                self.logger.info?.(f"[dsh-whale-ball/pet] {msg}")
+                self.logger.info?.(f"[dsh-pearl-shell/pet] {msg}")
         except Exception:
             pass
 

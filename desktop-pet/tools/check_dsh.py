@@ -10,7 +10,7 @@ import subprocess
 import sys
 import urllib.request
 
-ENDPOINT = "/plugins/dsh-whale-ball/state"
+ENDPOINT = "/plugins/dsh-pearl-shell/state"
 EXPECTED_KEYS = [
     "enabled", "soundEnabled", "soundVolume", "soundOnSuccess", "soundOnError",
     "soundOnWaiting", "activeWindowMs", "includeSubagents", "debugLog",
@@ -66,8 +66,8 @@ def main() -> int:
             hit = (port, data)
             break
     if hit is None:
-        print("[FAIL] 没找到响应 /plugins/dsh-whale-ball/state 的端口")
-        print("       说明 DSH 里的 whale-ball 插件没有加载（检查 cordis.patch.yml 是否有 disabled 行）")
+        print("[FAIL] 没找到响应 /plugins/dsh-pearl-shell/state 的端口")
+        print("       说明 DSH 里的 pearl-shell 插件没有加载（检查 cordis.patch.yml 是否有 disabled 行）")
         return 1
 
     port, data = hit

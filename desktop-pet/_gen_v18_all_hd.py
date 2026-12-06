@@ -28,7 +28,7 @@ import time
 
 import numpy as np
 
-PROJ = r"E:\DSH_Chat\DSH_Common\whale-ball\desktop-pet"
+PROJ = r"E:\DSH_Chat\DSH_Common\pearl-shell\desktop-pet"
 V18DIR = os.path.join(PROJ, "blender3d_v2")
 ANIM = os.path.join(PROJ, "anim")
 

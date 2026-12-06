@@ -1,14 +1,14 @@
 /**
- * dsh-whale-ball — browser half (设置页 + 提示音).
+ * dsh-pearl-shell — browser half (设置页 + 提示音).
  *
  * 2026-11-15: 页面内悬浮球（网页版悬浮球）已整体删除，本文件现在只保留：
  *   - 进程提示音（Web Audio 合成，无音频文件、无图片、无 npm 依赖）；
- *   - 设置页「小鲸鱼悬浮球」：开关、音量、桌面球参数、调试面板、试听。
+ *   - 设置页「珍珠贝悬浮球」：开关、音量、桌面球参数、调试面板、试听。
  *
  * Talks to the host half through the frozen HTTP interface only:
- *   GET   /plugins/dsh-whale-ball/state
- *   GET   /plugins/dsh-whale-ball/config
- *   PATCH /plugins/dsh-whale-ball/config   (body: only the changed keys)
+ *   GET   /plugins/dsh-pearl-shell/state
+ *   GET   /plugins/dsh-pearl-shell/config
+ *   PATCH /plugins/dsh-pearl-shell/config   (body: only the changed keys)
  *
  * Robustness: the whole plugin is defensive. A failure anywhere degrades to a
  * quiet small dot — it must never throw into the React/slot layer, because a
@@ -18,7 +18,7 @@
  * Pattern reference: dsh-self-improved client.js, maid-whale client.js.
  */
 window.__ModuleLoader__.load({
-  id: "dsh-whale-ball",
+  id: "dsh-pearl-shell",
   factory: (require) => {
     "use strict";
     var module = { exports: {} };
@@ -28,16 +28,16 @@ window.__ModuleLoader__.load({
     var h = react.createElement;
 
     // ── constants ─────────────────────────────────────────────────────────
-    var PLUGIN_ID = "dsh-whale-ball";
+    var PLUGIN_ID = "dsh-pearl-shell";
     var NS = "dshWhaleBall";
-    // Entry id of the "小鲸鱼悬浮球" navigation item inside Settings
+    // Entry id of the "珍珠贝悬浮球" navigation item inside Settings
     // (`settings.section`). A fresh id adds an entry beside the shipped ones;
     // reusing a shipped id (e.g. "plugins") would REPLACE that page, so this
     // must never collide with one of the host ids.
-    var SETTINGS_ENTRY_ID = "whale-ball";
+    var SETTINGS_ENTRY_ID = "pearl-shell";
     var CSS_TAG_ID = PLUGIN_ID + "/client.css";
-    var STATE_URL = "/plugins/dsh-whale-ball/state";
-    var CONFIG_URL = "/plugins/dsh-whale-ball/config";
+    var STATE_URL = "/plugins/dsh-pearl-shell/state";
+    var CONFIG_URL = "/plugins/dsh-pearl-shell/config";
     var POLL_MS = 800;
     var POLL_HIDDEN_MS = 2500;
     var LOG = "[" + PLUGIN_ID + "]";
@@ -78,9 +78,9 @@ window.__ModuleLoader__.load({
     // ── strings (self-contained; mirrored into ctx.locale when available) ──
     var STRINGS = {
       zh: {
-        nav: "小鲸鱼悬浮球",
-        title: "小鲸鱼悬浮球",
-        intro: "桌面常驻的小鲸鱼：进程提示音 + 桌面悬浮球。配置保存在插件配置里。",
+        nav: "珍珠贝悬浮球",
+        title: "珍珠贝悬浮球",
+        intro: "桌面常驻的珍珠贝：进程提示音 + 桌面悬浮球。配置保存在插件配置里。",
         loading: "正在读取配置…",
         unavailable: "配置服务暂不可用。",
         saved: "已保存",
@@ -94,7 +94,7 @@ window.__ModuleLoader__.load({
         groupDebug: "调试",
         enabled: "启用悬浮球",
         petEnabled: "启用桌面悬浮球",
-        petIntro: "桌面悬浮球是独立小程序（DSH鲸鱼悬浮球.exe），浮在所有窗口之上、可在整个桌面拖动。此处修改会实时同步给它。",
+        petIntro: "桌面悬浮球是独立小程序（DSH珍珠贝悬浮球.exe），浮在所有窗口之上、可在整个桌面拖动。此处修改会实时同步给它。",
         petSize: "悬浮球大小",
         petShowLamp: "显示状态指示灯",
         petShowProgress: "显示进度环",
@@ -149,7 +149,7 @@ window.__ModuleLoader__.load({
         groupDebug: "Debug",
         enabled: "Enable the whale ball",
         petEnabled: "Enable the desktop pet",
-        petIntro: "The desktop pet is a separate program (DSH鲸鱼悬浮球.exe) that floats above every window and can be dragged anywhere on the desktop. Changes here sync to it live.",
+        petIntro: "The desktop pet is a separate program (DSH珍珠贝悬浮球.exe) that floats above every window and can be dragged anywhere on the desktop. Changes here sync to it live.",
         petSize: "Ball size",
         petShowLamp: "Show the status lamp",
         petShowProgress: "Show the progress ring",
@@ -1042,7 +1042,7 @@ window.__ModuleLoader__.load({
           console.error(LOG + " poller setup failed:", errText(e));
         }
 
-        // 2) settings page — a top-level "小鲸鱼悬浮球" entry in Settings.
+        // 2) settings page — a top-level "珍珠贝悬浮球" entry in Settings.
         //
         // 2026-10-19: 这里原本注册 `settings.plugins.tab`（Settings → 内置插件
         // 里的二级 tab），实机上一直看不到：该 slot 由 ui-settings-plugins 的
@@ -1058,7 +1058,7 @@ window.__ModuleLoader__.load({
         // 注意：
         // - `label` 是 thunk，宿主每次投影都会重新读，所以文案跟随当前语言，
         //   不需要因为切换语言而重新注册。
-        // - `id` 必须是本插件专属（"whale-ball"），复用宿主的 "plugins" 会顶掉
+        // - `id` 必须是本插件专属（"pearl-shell"），复用宿主的 "plugins" 会顶掉
         //   宿主自带的「内置插件」页面。
         // - 回调 props 只保证给到 slot 声明的 hooks；`t` 通过 inject 显式注入，
         //   SettingsSection 内部也有 `props.t ?? tr` 兜底。

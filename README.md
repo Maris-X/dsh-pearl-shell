@@ -1,4 +1,4 @@
-# DSH 鲸鱼悬浮球插件 · dsh-whale-ball
+# DSH 珍珠贝悬浮球插件 · dsh-pearl-shell
 
 一个 [DeepSeek Harness](https://github.com/deepseek-ai) 插件：把 DSH 会话的实时状态，
 翻译成一个**浮在所有窗口之上的桌面悬浮球**，外加网页内悬浮球、状态提示音和进度显示。
@@ -26,11 +26,11 @@
 ```bash
 # 方式一：插件市场装（如果已上架）
 # 方式二：本地开发
-git clone https://github.com/Maris-X/dsh-whale-ball.git
-cd dsh-whale-ball
+git clone https://github.com/Maris-X/dsh-pearl-shell.git
+cd dsh-pearl-shell
 ```
 
-把整个目录放到 DSH 的插件目录下（例如 `$DSH_HOME/profiles/desktop/node_modules/dsh-whale-ball/`），
+把整个目录放到 DSH 的插件目录下（例如 `$DSH_HOME/profiles/desktop/node_modules/dsh-pearl-shell/`），
 并确保它在 profile 的 bundles 列表里。改完 `index.js` 需要**重启 DSH**。
 
 ### 2. 桌面球（可选）
@@ -41,7 +41,7 @@ cd dsh-whale-ball
 cd desktop-pet
 python -m pip install PySide6 pyinstaller
 python -m PyInstaller pet.spec --noconfirm    # onedir 模式
-# 产物：dist/DSH鲸鱼悬浮球/DSH鲸鱼悬浮球.exe
+# 产物：dist/DSH珍珠贝悬浮球/DSH珍珠贝悬浮球.exe
 ```
 
 把产物放到 `desktop-pet/dist/` 下，`index.js` 会自动找到并拉起它。
@@ -51,11 +51,11 @@ python -m PyInstaller pet.spec --noconfirm    # onedir 模式
 
 ## 配置
 
-在 DSH 的设置页里能找到「鲸鱼悬浮球」分组，或在 `cordis.patch.yml` 里写：
+在 DSH 的设置页里能找到「珍珠贝悬浮球」分组，或在 `cordis.patch.yml` 里写：
 
 ```yaml
-- id: whale-ball
-  name: dsh-whale-ball
+- id: pearl-shell
+  name: dsh-pearl-shell
   config:
     enabled: true
     position: right-bottom    # right-bottom / left-bottom / right-top / left-top
@@ -80,7 +80,7 @@ python -m PyInstaller pet.spec --noconfirm    # onedir 模式
 ## 目录结构
 
 ```
-whale-ball/
+pearl-shell/
 ├── index.js              宿主侧：状态归约、配置、/state 与 /config 路由
 ├── client.js             客户端：网页内悬浮球 + 提示音 + 设置页
 ├── package.json          插件清单

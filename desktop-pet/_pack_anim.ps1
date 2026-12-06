@@ -3,8 +3,8 @@
 # beside the exe, not inside _internal.
 $ErrorActionPreference = 'Stop'
 
-$cn = 'DSH' + [string]::new([char[]]@(0x9CB8,0x9C7C,0x60AC,0x6D6E,0x7403))
-$petDir = 'E:\DSH_Chat\DSH_Common\whale-ball\desktop-pet'
+$cn = 'DSH' + [string]::new([char[]]@(0x73CD,0x73E0,0x8D1D,0x60AC,0x6D6E,0x7403))
+$petDir = 'E:\DSH_Chat\DSH_Common\pearl-shell\desktop-pet'
 $srcAnim = Join-Path $petDir 'anim'
 $dstRoot = Join-Path (Join-Path $petDir 'dist_new') $cn
 $dstAnim = Join-Path $dstRoot 'anim'

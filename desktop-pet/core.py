@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-"""DSH 鲸鱼悬浮球（桌面版）。
+"""DSH 珍珠贝悬浮球（桌面版）。
 
 一个独立小窗口：透明、置顶、可在整个桌面拖动。
 状态与进度从 DSH 的本地接口读取；唯一会写 DSH 的地方是本机改外观后
 把配置 PATCH 回插件（见 StateClient.push_config），其余全部只读。
 
-与 maid-whale 的区别：不打包图片素材，鲸鱼由代码绘制；
+与 maid-whale 的区别：不打包图片素材，珍珠贝由代码绘制；
 状态灯/进度环全部实时渲染，皮肤见 skins/ 目录。
 """
 from __future__ import annotations
@@ -378,12 +378,12 @@ class PetConfig:
 
 # ── 与 DSH 通信 ───────────────────────────────────────────────────────────
 class StateClient:
-    """轮询 DSH 的 /plugins/dsh-whale-ball/state。
+    """轮询 DSH 的 /plugins/dsh-pearl-shell/state。
 
     DSH 的端口**每次启动都会变**（实测见过 2584 / 7486 / 10501 / 13434），
     所以不能写死端口。策略：
       1. 先用配置里的端口试；
-      2. 连不上就自动扫描本机回环端口，找到第一个能应答 whale-ball 的；
+      2. 连不上就自动扫描本机回环端口，找到第一个能应答 pearl-shell 的；
       3. 断线后定期重扫，跟随 DSH 重启。
     只连 127.0.0.1，绝不访问远程地址。
     """
@@ -415,7 +415,7 @@ class StateClient:
             self._known_ports.insert(0, self.port)
 
     def push_config(self, patch: dict, timeout: float = 1.5) -> bool:
-        """把本机改动写回插件：PATCH /plugins/dsh-whale-ball/config。
+        """把本机改动写回插件：PATCH /plugins/dsh-pearl-shell/config。
 
         为什么需要这条通道（2026-11-16 主人报的 bug）：
           插件每次启动都会把自己的配置推给桌宠（apply_remote）。本机在设置页里
@@ -429,7 +429,7 @@ class StateClient:
         if not isinstance(patch, dict) or not patch:
             return False
         try:
-            url = "http://127.0.0.1:%d/plugins/dsh-whale-ball/config" % int(self.port)
+            url = "http://127.0.0.1:%d/plugins/dsh-pearl-shell/config" % int(self.port)
             body = json.dumps(patch, ensure_ascii=False).encode("utf-8")
             req = urllib.request.Request(
                 url,
@@ -448,7 +448,7 @@ class StateClient:
     # ── 单次探测 ──
     def _probe(self, port: int, timeout: float = 0.35) -> dict[str, Any] | None:
         try:
-            url = f"http://127.0.0.1:{port}/plugins/dsh-whale-ball/state"
+            url = f"http://127.0.0.1:{port}/plugins/dsh-pearl-shell/state"
             req = urllib.request.Request(url, headers={"Accept": "application/json"})
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
@@ -620,7 +620,7 @@ def app_version() -> str:
     """读插件版本号（跟 DSH 设置页显示的是同一个数）。
 
     版本号只存在一处：插件包的 `package.json`。桌宠 exe 就装在插件目录里
-    （`desktop-pet/dist/DSH鲸鱼悬浮球/`），往上走几层就能找到它；
+    （`desktop-pet/dist/DSH珍珠贝悬浮球/`），往上走几层就能找到它；
     源码态是 `desktop-pet/`，同样往上走一层。找不到就给 "?"，
     绝不编一个假版本号出来。
     """

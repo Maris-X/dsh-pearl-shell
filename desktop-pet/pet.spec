@@ -138,7 +138,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name="DSH鲸鱼悬浮球",
+    name="DSH珍珠贝悬浮球",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -159,5 +159,5 @@ coll = COLLECT(
     strip=False,
     upx=False,
     upx_exclude=[],
-    name="DSH鲸鱼悬浮球",
+    name="DSH珍珠贝悬浮球",
 )

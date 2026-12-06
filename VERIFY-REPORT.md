@@ -1,4 +1,4 @@
-# dsh-whale-ball 验证报告
+# dsh-pearl-shell 验证报告
 
 - 验证人：lead（原 verifier 中途中断，由 lead 接手完成全量验收）
 - 验证时间：2026-10-17 19:00–19:55（Asia/Hong_Kong）
@@ -48,14 +48,14 @@ dsh web: http://127.0.0.1:23458/?token=...
 ### 2.1 关键坑：模块解析必须用「真实复制」，不能用 junction
 
 实测对照：
-- 插件目录是 **junction** → `ERR_MODULE_NOT_FOUND: Cannot find package '@deepseek-ai/cosmokit' imported from E:\DSH_Chat\DSH_Common\whale-ball\index.js`
+- 插件目录是 **junction** → `ERR_MODULE_NOT_FOUND: Cannot find package '@deepseek-ai/cosmokit' imported from E:\DSH_Chat\DSH_Common\pearl-shell\index.js`
 - 插件目录是 **真实复制** → `RESOLVE-OK exports=15`
 
 原因：Node ESM 解析前先做 **realpath**，junction 被还原成源目录，于是从 `E:\DSH_Chat\DSH_Common\` 向上找 `node_modules`，永远找不到。测试 home 的 junction 因此帮不上忙。
 
 ### 2.2 关键坑：源目录不能整目录复制
 
-`whale-ball\.boottest\profiles\*\node_modules\dsh-whale-ball` 是**指回源目录自身的 junction**，
+`pearl-shell\.boottest\profiles\*\node_modules\dsh-pearl-shell` 是**指回源目录自身的 junction**，
 `Copy-Item -Recurse` 会陷入自引用死循环（实测刷出数百行 `IOException`）。
 必须 `robocopy ... /E /XD .boottest`。`.boottest\` 已在收尾时删除。
 
@@ -63,8 +63,8 @@ dsh web: http://127.0.0.1:23458/?token=...
 
 | 请求 | 结果 | 判定 |
 | --- | --- | --- |
-| `GET /plugins/dsh-whale-ball/state` | 200 + 完整 JSON | PASS |
-| `GET /plugins/dsh-whale-ball/config` | 200 + 12 键 | PASS |
+| `GET /plugins/dsh-pearl-shell/state` | 200 + 完整 JSON | PASS |
+| `GET /plugins/dsh-pearl-shell/config` | 200 + 12 键 | PASS |
 | `PATCH /config` `{"soundEnabled":false,"soundVolume":0.25,"position":"left-bottom"}` | 200，回读三键已改 | PASS |
 | `PATCH /config` `{"evilKey":1}` | **400** | PASS（白名单有效） |
 | `PATCH /config` `{"soundVolume":5}` | **400** | PASS（范围校验有效） |
@@ -77,8 +77,8 @@ dsh web: http://127.0.0.1:23458/?token=...
 
 `PATCH` 后宿主把配置写进了 profile 补丁层 `E:\DSH\profiles\desktop\cordis.patch.yml`：
 ```yaml
-- id: whale-ball
-  name: dsh-whale-ball
+- id: pearl-shell
+  name: dsh-pearl-shell
   config:
     position: right-bottom
 ```
@@ -93,8 +93,8 @@ dsh web: http://127.0.0.1:23458/?token=...
 ## 5. 客户端半侧验证（PASS）
 
 真实 profile 副本启动后取前端页面：
-- `index.html` **包含** `dsh-whale-ball`
-- 客户端包被列进前端预加载清单：`plugins/??...,dsh-whale-ball/client.js,...&rev=...`
+- `index.html` **包含** `dsh-pearl-shell`
+- 客户端包被列进前端预加载清单：`plugins/??...,dsh-pearl-shell/client.js,...&rev=...`
 - 取该合并包：`HTTP 200`、`len=3471308`，内容中 `settings.plugins.tab` 与 `SOUND_RECIPES` 均命中
 
 说明：悬浮球 UI、Web Audio 提示音、进度环、设置页分页都已随包送达浏览器。
@@ -104,16 +104,16 @@ dsh web: http://127.0.0.1:23458/?token=...
 ## 6. 真实安装结果（PASS）
 
 安装动作：
-1. `robocopy` 真实复制到 `E:\DSH\profiles\desktop\node_modules\dsh-whale-ball\`（**无任何 junction/symlink**，符合桌面端安装约束）
-2. `E:\DSH\profiles\desktop\package.json`：`dependencies` 与 `dsh.profile.bundles` 各加 `dsh-whale-ball`（bundles 由 11 → 12）
+1. `robocopy` 真实复制到 `E:\DSH\profiles\desktop\node_modules\dsh-pearl-shell\`（**无任何 junction/symlink**，符合桌面端安装约束）
+2. `E:\DSH\profiles\desktop\package.json`：`dependencies` 与 `dsh.profile.bundles` 各加 `dsh-pearl-shell`（bundles 由 11 → 12）
 3. 备份：`E:\DSH_Chat\DSH_Common\profile-package.json.bak-20261017-195045`
 
 **活 GUI（端口 7486）实测已加载**：
 ```
-GET http://127.0.0.1:7486/plugins/dsh-whale-ball/state
+GET http://127.0.0.1:7486/plugins/dsh-pearl-shell/state
 → ok=True  state=WORKING  config 键数=12
 ```
-宿主已在真实 profile 的 `cordis.patch.yml` 自动写入 `- id: whale-ball` 配置行（即第 4 节的持久化机制在真实环境生效）。
+宿主已在真实 profile 的 `cordis.patch.yml` 自动写入 `- id: pearl-shell` 配置行（即第 4 节的持久化机制在真实环境生效）。
 
 ## 7. 顺带修复的回归问题
 
@@ -123,7 +123,7 @@ GET http://127.0.0.1:7486/plugins/dsh-whale-ball/state
 
 ## 8. 已知限制 / 风险（不阻断发布）
 
-1. **端点无鉴权**：`/plugins/dsh-whale-ball/state` 与 `/config` 无 token 也能读写（返回 200）。
+1. **端点无鉴权**：`/plugins/dsh-pearl-shell/state` 与 `/config` 无 token 也能读写（返回 200）。
    根因是宿主上游语义：`dsh-host-webserver` 的 `Service.init` 直接 `await route.handler(req,res)`，注册层没有鉴权；401/403 只作用于显式走 `client-connection.register` 的 channel。插件侧无法收紧。
    缓解：实测仅绑定 `127.0.0.1`（`Get-NetTCPConnection` 确认 `LocalAddress=127.0.0.1`）、无 CORS 头、`OPTIONS → 405`，浏览器侧跨站页面读不到也发不出。风险面 = 同机任意本地进程。
    因此 task-4 预设的「无 token 返回 401 即通过」对本插件**不成立**，改用 404/401 控制组证明路由已挂载。
@@ -139,7 +139,7 @@ GET http://127.0.0.1:7486/plugins/dsh-whale-ball/state
 ## 10. 交付物清单
 
 ```
-E:\DSH_Chat\DSH_Common\whale-ball\
+E:\DSH_Chat\DSH_Common\pearl-shell\
   package.json          849 B
   index.js            35945 B   宿主侧：状态机 + 配置 + 两个本地路由
   client.js           64851 B   客户端：悬浮球 + Web Audio 提示音 + 进度环 + 设置页

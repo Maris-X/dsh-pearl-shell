@@ -8,7 +8,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const SRC = "E:/DSH_Chat/DSH_Common/whale-ball/index.js";
+const SRC = "E:/DSH_Chat/DSH_Common/pearl-shell/index.js";
 const MOD_ROOT = "E:/DSH_Chat/DSH_Common/.asar-tmp/dsh";
 const TMP = join(MOD_ROOT, "_wb_test_index.js");
 

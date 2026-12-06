@@ -15,7 +15,7 @@ import subprocess
 import sys
 import time
 
-PET_DIR = r"E:\DSH_Chat\DSH_Common\whale-ball\desktop-pet"
+PET_DIR = r"E:\DSH_Chat\DSH_Common\pearl-shell\desktop-pet"
 PY = r"E:\University\Python\python3\python.exe"
 MUTEX = "Global\\DSHWBTEST_RestartProbe"
 

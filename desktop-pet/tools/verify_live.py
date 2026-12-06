@@ -29,7 +29,7 @@ EXPECTED_KEYS = [
     "petSoundSuccessFile", "petSoundErrorFile", "petSoundWaitingFile",
 ]
 
-PATH = "/plugins/dsh-whale-ball/state"
+PATH = "/plugins/dsh-pearl-shell/state"
 
 
 def listening_ports() -> list[int]:

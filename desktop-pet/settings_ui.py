@@ -61,7 +61,7 @@ class SettingsDialog(QDialog):
         self.cfg = cfg
         self.client = client
         self._version = app_version()
-        self.setWindowTitle("小鲸鱼设置  ·  v%s" % self._version)
+        self.setWindowTitle("珍珠贝设置  ·  v%s" % self._version)
         self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, True)
 
         # 音效控件的引用表（kind -> 控件），保存/试听时统一读
