@@ -1,8 +1,0 @@
-改名：鲸鱼悬浮球 -> 珍珠贝悬浮球（插件 id dsh-pearl-shell）
-
-- 插件 id / 包名：dsh-whale-ball -> dsh-pearl-shell（index.js、client.js、package.json、
-  cordis.patch.yml、core.py 的 /plugins/... 路由、tools/*）
-- 桌面球 exe 与运行目录：DSH鲸鱼悬浮球 -> DSH珍珠贝悬浮球（pet.spec、_pack_anim.ps1、_swap_dist.ps1）
-- 设置页标题 / 提示文案：小鲸鱼悬浮球 -> 珍珠贝悬浮球
-- 文档同步改名；历史正文保持原样
-- 仓库与本地目录：whale-ball -> pearl-shell
