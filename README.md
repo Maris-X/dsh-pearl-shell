@@ -13,7 +13,7 @@
 
 <br>
 
-<a href="#快速开始"><img alt="安装" src="https://img.shields.io/badge/⬇_安装-一条命令-2f6f4f?style=for-the-badge"></a>
+<a href="#快速开始"><img alt="安装" src="https://img.shields.io/badge/⬇_安装-三种方式-2f6f4f?style=for-the-badge"></a>
 <a href="INSTALL.md"><img alt="安装说明" src="https://img.shields.io/badge/安装-三分钟-4b6fff?style=for-the-badge"></a>
 
 </div>
