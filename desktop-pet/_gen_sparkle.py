@@ -14,14 +14,15 @@ sprite 设计（与 v18 已交付的星辉同族外形）：
     加法混合即"发光"效果，不需要额外染色
 
 输出：anim/sparkle/sparkle_<色名>.png（48x48 RGBA）
-用法：E:\University\Python\Environments\Common\Scripts\python.exe _gen_sparkle.py
+用法：python _gen_sparkle.py
 """
 import math
 import os
 
 import numpy as np
 
-ANIM = r"E:\DSH_Chat\DSH_Common\dsh-shell-floatingball\desktop-pet\anim"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+ANIM = os.path.join(_HERE, "anim")
 OUT_DIR = os.path.join(ANIM, "sparkle")
 SIZE = 48
 C = (SIZE - 1) / 2.0
@@ -109,7 +110,7 @@ def main():
         for ch in range(3):
             sheet[pad:pad + SIZE * Z, x0:x0 + SIZE * Z, ch] = (
                 40.0 + a8 * (c[ch] - 40.0))
-    prev = os.path.join(r"E:\DSH_Chat\DSH_Common\dsh-shell-floatingball\_design",
+    prev = os.path.join(os.path.dirname(_HERE), "_design",
                         "_STAR_sprite预览_四色_8x.png")
     Image.fromarray(np.clip(sheet, 0, 255).astype(np.uint8)).save(prev)
     print("  四色预览:", prev)

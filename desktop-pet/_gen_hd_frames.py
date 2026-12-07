@@ -18,8 +18,8 @@ r"""珍珠贝悬浮球 —— 珍珠贝序列帧「清晰度增强」离线预�
   本方案                : 内部梯度 24.17 / 内部同色 12.3% / 局部过冲 0.00%
 
 用法：
-  E:\University\Python\Environments\Common\Scripts\python.exe _gen_hd_frames.py
-  （该环境有 numpy 2.4.6 + Pillow 12.2）
+  python _gen_hd_frames.py
+  （需要 numpy 2.4.6 + Pillow 12.2）
 """
 import argparse
 import json
@@ -30,8 +30,9 @@ import time
 import numpy as np
 
 # ---------------------------------------------------------------- 配置
-SRC_ROOT = r"E:\DSH_Chat\DSH_Common\dsh-shell-floatingball\desktop-pet\anim_v17_16bit\frames"
-OUT_ROOT = r"E:\DSH_Chat\DSH_Common\dsh-shell-floatingball\desktop-pet\anim_hd\frames"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+SRC_ROOT = os.path.join(_HERE, "anim_v17_16bit", "frames")
+OUT_ROOT = os.path.join(_HERE, "anim_hd", "frames")
 
 # 目标尺寸：球体在屏幕上的真实物理像素数。
 # 球径 70 逻辑 px × 1.5 DPI = 105 物理 px。

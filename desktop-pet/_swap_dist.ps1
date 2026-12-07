@@ -14,7 +14,7 @@ $ErrorActionPreference = 'Stop'
 $cn = 'DSH' + [string]::new([char[]]@(0x73CD,0x73E0,0x8D1D,0x60AC,0x6D6E,0x7403))
 
 $petDir = $PSScriptRoot
-$distDefault = 'E:\DSH\profiles\desktop\vendor\dsh-shell-floatingball\desktop-pet\dist'
+$distDefault = Join-Path $PSScriptRoot 'dist'
 $buildDefault = Join-Path $petDir 'dist_new'
 
 $dist   = if ($env:PEARL_SHELL_DIST)  { $env:PEARL_SHELL_DIST }  else { $distDefault }

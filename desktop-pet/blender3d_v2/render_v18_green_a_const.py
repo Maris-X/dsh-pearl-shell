@@ -23,7 +23,8 @@ import time
 
 import bpy
 
-PROJ = r"E:\DSH_Chat\DSH_Common\whale-ball\desktop-pet\blender3d_v2"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+PROJ = _HERE
 BLUE_DIR = os.path.join(PROJ, "frames_v18_blue")
 ROOT = os.path.join(PROJ, "frames_v18_green_v2")
 A_DIR = os.path.join(ROOT, "A_open")

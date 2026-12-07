@@ -1,7 +1,7 @@
 # 安装与配置
 
 本文假设你已经装了 **DeepSeek Harness 桌面版**，并且能找到它的数据目录（下文记为 `%DSH_HOME%`，
-一般是 `E:\DSH` 这类路径；不确定的话在 DSH 设置里能看到）。
+也就是 DSH 安装目录；不确定的话在 DSH 设置里能看到）。
 
 ---
 
@@ -9,13 +9,25 @@
 
 ### 0. 最省事的方式（推荐）
 
-在 DSH 的 **插件 → 添加插件** 里粘一个包名就行，剩下的事（放进 vendor、登记依赖、建 Junction）都由 DSH 自己做：
+**方式 A · 让 AI 帮你装。** 把这段整段复制给 AI 助手：
+
+> 帮我在 DeepSeek Harness（DSH）里安装插件 `dsh-shell-floatingball`：
+> 打开 DSH → 插件 → 添加插件，粘贴包名 `dsh-shell-floatingball` 安装；装完重启一次 DSH。
+> 然后确认三件事：设置页出现「珍珠贝悬浮球」分组、桌面出现珍珠贝悬浮球、
+> `http://127.0.0.1:<当前端口>/plugins/dsh-shell-floatingball/state` 返回 JSON。
+> 桌面球是插件首次启动时自动从 GitHub Releases 下载的（约 75 MB）；
+> 如果没出现，按 README 里「如果自动下载失败」那一节手动放一次。
+
+**方式 B · 自己在 DSH 里粘包名。** 在 **插件 → 添加插件** 里粘一个包名就行，
+剩下的事（放进 vendor、登记依赖、建 Junction）都由 DSH 自己做：
 
 ```
 dsh-shell-floatingball
 ```
 
-也可以写 `github:Maris-X/dsh-shell-floatingball` 从仓库装。装完**重启一次 DSH**。
+装完**重启一次 DSH**。
+
+**方式 C · 从仓库装。** 把上面的包名换成 `github:Maris-X/dsh-shell-floatingball`。
 
 下面 1~3 步是手动安装，只在你想改源码、或者 DSH 的自动安装出问题时才需要看。
 
@@ -34,12 +46,12 @@ Copy-Item -Recurse .\dsh-shell-floatingball "$env:DSH_HOME\profiles\desktop\vend
 编辑 `%DSH_HOME%\profiles\desktop\package.json`，在 `dependencies` 里加一行：
 
 ```json
-"dsh-shell-floatingball": "link:E:/DSH/profiles/desktop/vendor/dsh-shell-floatingball"
+"dsh-shell-floatingball": "link:D:/DSH/profiles/desktop/vendor/dsh-shell-floatingball"
 ```
 
 注意：
 
-- 用**正斜杠**更稳（`E:/...`），反斜杠要写成 `E:\\...`
+- 用**正斜杠**更稳（`D:/...`），反斜杠要写成 `D:\\...`
 - `link:` 后面是**绝对路径**，指向第 1 步放仓库的位置
 - 有些 DSH 版本还需要在 `node_modules` 里建一个指向同一目录的 Junction（没有就别建，重启后看日志）：
 

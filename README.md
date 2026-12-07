@@ -45,9 +45,12 @@
 
 | 产物 | 说明 | 从哪里拿 |
 | :--- | :--- | :--- |
-| **插件本体** | `index.js` / `client.js` / `cordis.patch.yml`，几十 KB | 本仓库（`main` 分支）或 npm |
+| **插件本体** | `index.js` / `client.js` / `cordis.patch.yml`，几十 KB | npm 包 `dsh-shell-floatingball`，或本仓库 `main` 分支 |
 | **桌面球** | Windows 免安装包（不用装 Python） | **不用你手动下**，插件首次启动时自动下载并解压 |
 | **源码** | 桌面球的 Python 源码 + 动画素材 | 本仓库 `desktop-pet/` |
+
+三种装法都在[快速开始](#快速开始)：让 AI 照提示词装、在 DSH 里粘一行、命令行。**推荐 npm 包名**
+（`dsh-shell-floatingball`），版本号可追溯、升级也简单。
 
 只有自动下载失败（公司网络拦 GitHub 之类）时才需要手动放一次，做法见
 [快速开始 → 如果自动下载失败](#如果自动下载失败)。手动下载入口是
@@ -73,9 +76,23 @@
 
 ## 快速开始
 
-**一条命令。** 桌面球（75 MB 的二进制）会在插件第一次启动时自己下载，你不用手动放文件。
+**装插件就完事。** 桌面球（75 MB 的二进制）会在插件第一次启动时自己下载，你不用手动放文件。
+下面三条路挑一条，效果完全一样。
 
-### 安装（一行）
+### 方式一：让 AI 帮你装（最省事）
+
+把下面这段话整段复制给你正在用的 AI 助手（DSH 里的、Claude、ChatGPT 都行），它会照着做完：
+
+> 帮我在 DeepSeek Harness（DSH）里安装插件 `dsh-shell-floatingball`：
+> 打开 DSH → 插件 → 添加插件，粘贴包名 `dsh-shell-floatingball` 安装；
+> 装完重启一次 DSH，然后确认三件事——设置页里出现「珍珠贝悬浮球」分组、
+> 桌面上出现珍珠贝悬浮球、`http://127.0.0.1:<当前端口>/plugins/dsh-shell-floatingball/state` 返回 JSON。
+> 桌面球是插件首次启动时自动从 GitHub Releases 下载的（约 75 MB）；
+> 如果它没出现，按项目 README 里「如果自动下载失败」那一节手动放一次。
+
+装完想自己再核一遍，也是这三件事（设置页分组 / 桌面有球 / `/state` 返回 JSON）。
+
+### 方式二：在 DSH 里粘一行
 
 打开 DSH → **插件** → **添加插件**，粘贴这一行，点安装：
 
@@ -89,7 +106,7 @@ github:Maris-X/dsh-shell-floatingball
 dsh-shell-floatingball
 ```
 
-命令行（`dsh web` 场景）等价：
+### 方式三：命令行
 
 ```bash
 dsh plugin --profile <你的 profile> add github:Maris-X/dsh-shell-floatingball

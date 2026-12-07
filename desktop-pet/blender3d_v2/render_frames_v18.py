@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """v18 STATE-GLOW render driver.
 
-Produces the three deliverables described in
-E:\\AI\\dsh-whale-ball\\v18-珍珠状态辉光-设计组渲染提示词_V1.0.md :
+Produces the three deliverables described in the design brief
+(docs: v18 pearl state-glow render prompt):
 
     frames_v18_blue\\A_open\\             25 frames, 0 deg -> 90 deg, FIXED glow,
                                           NO magic sparks (open/close layer only)
@@ -29,7 +29,8 @@ import time
 
 import bpy
 
-PROJ = r"E:\DSH_Chat\DSH_Common\whale-ball\desktop-pet\blender3d_v2"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+PROJ = _HERE
 ROOT = os.path.join(PROJ, "frames_v18_blue")
 A_DIR = os.path.join(ROOT, "A_open")
 B_DIR = os.path.join(ROOT, "B_breath_full")

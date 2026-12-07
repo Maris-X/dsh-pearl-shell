@@ -18,7 +18,7 @@ r"""把 v18 四色（蓝/绿/橙/红）素材统一预生成成 105px 8bit 运�
 星辉：三色素材本身已无星辉（STAR_COUNT=0），蓝版也已用 nostar 重渲版。
 
 用法：
-  E:\University\Python\Environments\Common\Scripts\python.exe _gen_v18_all_hd.py
+  python _gen_v18_all_hd.py
 """
 import importlib.util
 import json
@@ -28,7 +28,8 @@ import time
 
 import numpy as np
 
-PROJ = r"E:\DSH_Chat\DSH_Common\dsh-shell-floatingball\desktop-pet"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+PROJ = _HERE
 V18DIR = os.path.join(PROJ, "blender3d_v2")
 ANIM = os.path.join(PROJ, "anim")
 

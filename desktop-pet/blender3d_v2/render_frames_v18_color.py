@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """v18 状态辉光 · 多色渲染驱动（green / orange / red）
 
-按 `E:\\AI\\dsh-whale-ball\\v18-剩余三色渲染任务表_V1.1.md` 执行：
+按 v18 剩余三色渲染任务表（V1.1）执行：
   * 只改三个 HEX：PEARL_TINT_HEX / GLOW_HEX / HALO_HEX，其余参数照抄蓝色版
   * **星辉全部停用**（STAR_COUNT=0，build_v18(with_stars=False)）
     星辉已改由程序运行时随机生成，素材里必须干净
@@ -21,7 +21,8 @@ import time
 
 import bpy
 
-PROJ = r"E:\DSH_Chat\DSH_Common\whale-ball\desktop-pet\blender3d_v2"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+PROJ = _HERE
 BLUE_DIR = os.path.join(PROJ, "frames_v18_blue")
 
 # 色值表：V1.1 任务表推导值 + 2026-11-15 调优（见 README_v18_tune_note.md）

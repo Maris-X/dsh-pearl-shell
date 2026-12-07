@@ -3,7 +3,7 @@
 > 日期：2026-11-13
 > 项目：DSH 鲸鱼悬浮球 · 紫色珍珠贝桌宠
 > 状态：**主人已确认效果，本版为蓝色状态辉光的完整交付**
-> 产物目录：`E:\DSH_Chat\DSH_Common\whale-ball\desktop-pet\blender3d_v2\frames_v18_blue\`
+> 产物目录：`<repo>\desktop-pet\blender3d_v2\frames_v18_blue\`
 > 前序：V1.0 / V1.2 / V1.3 / V1.4 / V1.5 / V1.6 说明文档全部保留，本版为最终版
 
 ---
@@ -114,8 +114,8 @@ v17 的五盏灯会把本体顶亮，Khronos PBR Neutral 对高亮部分去饱�
 ## 五、复现
 
 ```powershell
-. E:\DSH\Blender\env.ps1
-cd E:\DSH_Chat\DSH_Common\whale-ball\desktop-pet\blender3d_v2
+. <你的 Blender 隔离环境脚本>   # 载入 $BLENDER、把配置与缓存指到独立目录
+cd <repo>\desktop-pet\blender3d_v2
 
 # 全量渲染（105 帧 + 2 张参考帧）
 $env:DSH_V18_DEVICE="GPU"      # GPU 实测约 5.6 分钟；不设走 CPU 约 15 分钟

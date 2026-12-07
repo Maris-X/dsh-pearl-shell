@@ -19,7 +19,8 @@ from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import png16_probe as P
 
-PROJ = r"E:\DSH_Chat\DSH_Common\whale-ball\desktop-pet\blender3d_v2"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+PROJ = _HERE
 V17 = os.path.join(PROJ, "frames_v17_16bit")
 BG = 235.0 / 255.0
 

@@ -115,7 +115,8 @@ def metric(path16, path8, levels=256):
 
 if __name__ == "__main__":
     import os
-    PROJ = r"E:\DSH_Chat\DSH_Common\whale-ball\desktop-pet\blender3d_v2"
+    _HERE = os.path.dirname(os.path.abspath(__file__))
+    PROJ = _HERE
     p16 = os.path.join(PROJ, "frames_v17_16bit", "shell_24.png")
     p8 = os.path.join(PROJ, "frames_v17", "shell_24.png")
     r = metric(p16, p8)

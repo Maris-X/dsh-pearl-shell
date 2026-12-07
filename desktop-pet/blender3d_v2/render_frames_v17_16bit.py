@@ -24,7 +24,8 @@ import time
 
 import bpy
 
-PROJ = r"E:\DSH_Chat\DSH_Common\whale-ball\desktop-pet\blender3d_v2"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+PROJ = _HERE
 OUTDIR = os.path.join(PROJ, "frames_v17_16bit")
 N = 25
 RES = 512

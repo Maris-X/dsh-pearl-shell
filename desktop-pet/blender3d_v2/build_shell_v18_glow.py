@@ -33,7 +33,8 @@ import random
 import bpy
 from mathutils import Vector
 
-PROJ = r"E:\DSH_Chat\DSH_Common\whale-ball\desktop-pet\blender3d_v2"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+PROJ = _HERE
 
 # --------------------------------------------------------------------- params
 P = dict(

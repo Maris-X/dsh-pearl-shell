@@ -26,7 +26,8 @@ import os
 import json
 from mathutils import Vector, Matrix
 
-PROJ = r"E:\DSH_Chat\DSH_Common\whale-ball\desktop-pet\blender3d_v2"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+PROJ = _HERE
 OUT = os.path.join(PROJ, "renders")
 CHK = os.path.join(PROJ, "check_v17")
 os.makedirs(OUT, exist_ok=True)

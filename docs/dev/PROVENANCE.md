@@ -13,7 +13,7 @@
 - 许可：**BSD-3-Clause**
 - 版权：`Copyright (c) 2026, yunxi`
 - 仓库：<https://github.com/yunxiiQwQ/dsh-maid-whale-UI>（子目录 `maid-whale-webui`）
-- 本地安装路径：`E:\DSH\profiles\desktop\node_modules\@yunxii\dsh-client-ui-skin-maid-whale-webui\lib\index.js`（2134 行）
+- 本地安装路径：`<DSH_HOME>\profiles\<profile>\node_modules\@yunxii\dsh-client-ui-skin-maid-whale-webui\lib\index.js`（2134 行）
 - 该包同时附带 `LICENSE`（1513 字节，BSD-3-Clause 全文），本文件的「完整许可文本」一节即逐字转载自该文件。
 
 **本项目从该上游改写的部分（宿主侧 Node 代码）：**
@@ -34,7 +34,7 @@
 ### 2. 未采用的来源
 
 - **原生 PyQt 桌宠（约 46 MB 的 exe）**：已明确否决，本项目不含任何原生二进制。
-- `dsh-dafeiyu`（QCYTSN，MIT）：**未能核实**。本机 `E:\DSH\profiles\desktop\node_modules` 下不存在该包（既无 `dsh-dafeiyu` 也无 `@qcytsn/dsh-dafeiyu`），故**不主张**任何来自它的代码。若日后确认存在借鉴，需补记于此。
+- `dsh-dafeiyu`（QCYTSN，MIT）：**未能核实**。`<DSH_HOME>\profiles\<profile>\node_modules` 下不存在该包（既无 `dsh-dafeiyu` 也无 `@qcytsn/dsh-dafeiyu`），故**不主张**任何来自它的代码。若日后确认存在借鉴，需补记于此。
 
 ## 二、本插件自身新增（上游没有的宿主侧工作）
 

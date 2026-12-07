@@ -5,7 +5,8 @@ import os
 import numpy as np
 from PIL import Image
 
-ANIM = r"E:\DSH_Chat\DSH_Common\dsh-shell-floatingball\desktop-pet\anim"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+ANIM = os.path.join(_HERE, "anim")
 COLORS = ("blue", "green", "orange", "red")
 
 

@@ -14,7 +14,8 @@ import json
 import os
 import re
 
-PROJ = r"E:\DSH_Chat\DSH_Common\whale-ball\desktop-pet\blender3d_v2"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+PROJ = _HERE
 ROOT = os.path.join(PROJ, "frames_v18_blue")
 LOG = os.path.join(PROJ, "renders", "v18_render.log")
 N_A, N_B = 25, 40

@@ -11,12 +11,14 @@
 """
 import ctypes
 import ctypes.wintypes as wt
+import os
 import subprocess
 import sys
 import time
 
-PET_DIR = r"E:\DSH_Chat\DSH_Common\dsh-shell-floatingball\desktop-pet"
-PY = r"E:\University\Python\python3\python.exe"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+PET_DIR = _HERE
+PY = sys.executable
 MUTEX = "Global\\DSHWBTEST_RestartProbe"
 
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)

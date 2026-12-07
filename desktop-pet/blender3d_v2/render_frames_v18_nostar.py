@@ -13,7 +13,7 @@
 只渲 B 层 40 帧（A 层开合不要星辉，本来就没有，无需重渲）。
 
 用法：
-  . E:\\DSH\\Blender\\env.ps1
+  . <你的 Blender 隔离环境脚本>   （载入 $BLENDER、把配置与缓存指到独立目录）
   $env:DSH_V18_DEVICE="GPU"; $env:DSH_V18_SAMPLES="160"
   & $BLENDER -b --factory-startup -P render_frames_v18_nostar.py
 """
@@ -25,7 +25,8 @@ import time
 
 import bpy
 
-PROJ = r"E:\DSH_Chat\DSH_Common\whale-ball\desktop-pet\blender3d_v2"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+PROJ = _HERE
 ROOT = os.path.join(PROJ, "frames_v18_blue_nostar")
 B_DIR = os.path.join(ROOT, "B_breath_full")
 

@@ -14,7 +14,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 import png16_probe as P
 
-PROJ = r"E:\DSH_Chat\DSH_Common\whale-ball\desktop-pet\blender3d_v2"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+PROJ = _HERE
 ROOT = os.path.join(PROJ, "frames_v18_blue")
 BG = 235.0 / 255.0
 CHECKER = (238, 238, 241)

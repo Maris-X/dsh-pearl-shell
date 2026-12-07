@@ -53,8 +53,8 @@ red   : PEARL_TINT_HEX #5A0018  GLOW_HEX #E83040  HALO_HEX #FF5C67  HALO_STR 80
 ## 五、探针复现
 
 ```powershell
-. E:\DSH\Blender\env.ps1
-cd E:\DSH_Chat\DSH_Common\whale-ball\desktop-pet\blender3d_v2
+. <你的 Blender 隔离环境脚本>   # 载入 $BLENDER、把配置与缓存指到独立目录
+cd <repo>\desktop-pet\blender3d_v2
 & $BLENDER -b --factory-startup -P probe_v18_tune.py     # 渲染候选单帧
 python measure_v18_tune.py                               # 测色 + 拼图
 ```

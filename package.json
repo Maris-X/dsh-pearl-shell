@@ -1,6 +1,6 @@
 {
   "name": "dsh-shell-floatingball",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": false,
   "description": "珍珠贝悬浮球：把 DSH 会话事件翻译成 THINKING/WORKING/WAITING/SUCCESS/ERROR 状态与中文提示文案，并暴露本地调试接口。",
   "keywords": [

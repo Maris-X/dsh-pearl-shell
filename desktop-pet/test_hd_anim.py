@@ -12,7 +12,8 @@ import sys
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-PROJ = r"E:\DSH_Chat\DSH_Common\dsh-shell-floatingball\desktop-pet"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+PROJ = _HERE
 sys.path.insert(0, PROJ)
 
 from PySide6.QtCore import QRectF, Qt
@@ -23,7 +24,7 @@ app = QApplication.instance() or QApplication([])
 
 from shell_anim import ShellAnimator, _pick_hd_size
 
-OUT = r"E:\DSH_Chat\DSH_Common\dsh-shell-floatingball\_design"
+OUT = os.path.join(os.path.dirname(_HERE), "_design")
 ANIM = os.path.join(PROJ, "anim")
 
 

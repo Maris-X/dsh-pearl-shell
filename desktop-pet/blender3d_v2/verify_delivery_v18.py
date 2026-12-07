@@ -9,7 +9,8 @@ import json
 import os
 import struct
 
-PROJ = r"E:\DSH_Chat\DSH_Common\whale-ball\desktop-pet\blender3d_v2"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+PROJ = _HERE
 ROOT = os.path.join(PROJ, "frames_v18_blue")
 LAYERS = [("A_open", 25), ("B_breath_full", 40), ("B_breath_glowonly", 40)]
 

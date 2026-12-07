@@ -9,7 +9,8 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-PROJ = r"E:\DSH_Chat\DSH_Common\whale-ball\desktop-pet\blender3d_v2"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+PROJ = _HERE
 sys.path.insert(0, PROJ)
 import png16_probe as P
 

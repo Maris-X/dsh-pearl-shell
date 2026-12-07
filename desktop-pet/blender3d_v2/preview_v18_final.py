@@ -14,7 +14,8 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-PROJ = r"E:\DSH_Chat\DSH_Common\whale-ball\desktop-pet\blender3d_v2"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+PROJ = _HERE
 ROOT = os.path.join(PROJ, "frames_v18_blue")
 V17 = os.path.join(PROJ, "frames_v17_16bit")
 RENDERS = os.path.join(PROJ, "renders")

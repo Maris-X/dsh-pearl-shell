@@ -1,7 +1,7 @@
 {
  "version": "v18-blue",
- "source_open": "E:\\DSH_Chat\\DSH_Common\\whale-ball\\desktop-pet\\blender3d_v2\\frames_v18_blue",
- "source_breath": "E:\\DSH_Chat\\DSH_Common\\whale-ball\\desktop-pet\\blender3d_v2\\frames_v18_blue_nostar",
+ "source_open": "<repo>\\desktop-pet\\blender3d_v2\\frames_v18_blue",
+ "source_breath": "<repo>\\desktop-pet\\blender3d_v2\\frames_v18_blue_nostar",
  "algorithm": "Mitchell to 73px + center-paste to 105px + local contrast 0.70 + Bayer4x4",
  "align_reason": "v18 auto_frame 收紧构图，贝壳占 83.6% 画布而 v17 只有 58.3%；缩到 73px 后贝壳约 61px，与 v17 的 105px 素材对齐",
  "size": 105,

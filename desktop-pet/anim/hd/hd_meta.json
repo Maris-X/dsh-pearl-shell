@@ -10,6 +10,6 @@
   "normal",
   "dim"
  ],
- "source": "E:\\DSH_Chat\\DSH_Common\\whale-ball\\desktop-pet\\anim_v17_16bit\\frames",
+ "source": "<repo>\\desktop-pet\\anim_v17_16bit\\frames",
  "note": "8bit RGBA，Bayer4x4 抖色；用于替代运行时最近邻放大"
 }
