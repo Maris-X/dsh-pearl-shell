@@ -5,7 +5,7 @@ import os
 import numpy as np
 from PIL import Image
 
-ANIM = r"E:\DSH_Chat\DSH_Common\pearl-shell\desktop-pet\anim"
+ANIM = r"E:\DSH_Chat\DSH_Common\dsh-shell-floatingball\desktop-pet\anim"
 COLORS = ("blue", "green", "orange", "red")
 
 

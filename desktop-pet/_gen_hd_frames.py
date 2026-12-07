@@ -30,8 +30,8 @@ import time
 import numpy as np
 
 # ---------------------------------------------------------------- 配置
-SRC_ROOT = r"E:\DSH_Chat\DSH_Common\pearl-shell\desktop-pet\anim_v17_16bit\frames"
-OUT_ROOT = r"E:\DSH_Chat\DSH_Common\pearl-shell\desktop-pet\anim_hd\frames"
+SRC_ROOT = r"E:\DSH_Chat\DSH_Common\dsh-shell-floatingball\desktop-pet\anim_v17_16bit\frames"
+OUT_ROOT = r"E:\DSH_Chat\DSH_Common\dsh-shell-floatingball\desktop-pet\anim_hd\frames"
 
 # 目标尺寸：球体在屏幕上的真实物理像素数。
 # 球径 70 逻辑 px × 1.5 DPI = 105 物理 px。

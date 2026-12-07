@@ -17,9 +17,9 @@ from PySide6.QtWidgets import QApplication
 
 app = QApplication.instance() or QApplication([])
 
-D16 = r"E:\DSH_Chat\DSH_Common\pearl-shell\desktop-pet\blender3d_v2\frames_v17_16bit"
-D8 = r"E:\DSH_Chat\DSH_Common\pearl-shell\desktop-pet\blender3d_v2\frames_v17"
-OUT = r"E:\DSH_Chat\DSH_Common\pearl-shell\_design"
+D16 = r"E:\DSH_Chat\DSH_Common\dsh-shell-floatingball\desktop-pet\blender3d_v2\frames_v17_16bit"
+D8 = r"E:\DSH_Chat\DSH_Common\dsh-shell-floatingball\desktop-pet\blender3d_v2\frames_v17"
+OUT = r"E:\DSH_Chat\DSH_Common\dsh-shell-floatingball\_design"
 TARGET = 96
 
 

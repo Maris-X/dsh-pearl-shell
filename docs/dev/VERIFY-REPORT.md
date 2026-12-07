@@ -48,7 +48,7 @@ dsh web: http://127.0.0.1:23458/?token=...
 ### 2.1 关键坑：模块解析必须用「真实复制」，不能用 junction
 
 实测对照：
-- 插件目录是 **junction** → `ERR_MODULE_NOT_FOUND: Cannot find package '@deepseek-ai/cosmokit' imported from E:\DSH_Chat\DSH_Common\pearl-shell\index.js`
+- 插件目录是 **junction** → `ERR_MODULE_NOT_FOUND: Cannot find package '@deepseek-ai/cosmokit' imported from E:\DSH_Chat\DSH_Common\dsh-shell-floatingball\index.js`
 - 插件目录是 **真实复制** → `RESOLVE-OK exports=15`
 
 原因：Node ESM 解析前先做 **realpath**，junction 被还原成源目录，于是从 `E:\DSH_Chat\DSH_Common\` 向上找 `node_modules`，永远找不到。测试 home 的 junction 因此帮不上忙。
@@ -139,7 +139,7 @@ GET http://127.0.0.1:7486/plugins/dsh-shell-floatingball/state
 ## 10. 交付物清单
 
 ```
-E:\DSH_Chat\DSH_Common\pearl-shell\
+E:\DSH_Chat\DSH_Common\dsh-shell-floatingball\
   package.json          849 B
   index.js            35945 B   宿主侧：状态机 + 配置 + 两个本地路由
   client.js           64851 B   客户端：悬浮球 + Web Audio 提示音 + 进度环 + 设置页

@@ -12,7 +12,7 @@ import os
 import sys
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-sys.path.insert(0, r"E:\DSH_Chat\DSH_Common\pearl-shell\desktop-pet")
+sys.path.insert(0, r"E:\DSH_Chat\DSH_Common\dsh-shell-floatingball\desktop-pet")
 
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QImage, QPainter
@@ -22,7 +22,7 @@ app = QApplication([])
 
 from shell_anim import ShellAnimator
 
-ANIM = r"E:\DSH_Chat\DSH_Common\pearl-shell\desktop-pet\anim"
+ANIM = r"E:\DSH_Chat\DSH_Common\dsh-shell-floatingball\desktop-pet\anim"
 LAMP_GREEN = QColor(0x3A, 0xBF, 0x7C)
 LAMP_BLUE = QColor(0x3B, 0x9B, 0xF0)
 SIZE = 70          # 70 logical x 1.5 dpr = 105 physical == hd frame size (1:1)

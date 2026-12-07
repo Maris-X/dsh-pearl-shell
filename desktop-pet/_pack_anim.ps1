@@ -8,7 +8,7 @@
 $ErrorActionPreference = 'Stop'
 
 $cn = 'DSH' + [string]::new([char[]]@(0x73CD,0x73E0,0x8D1D,0x60AC,0x6D6E,0x7403))
-$petDir = if ($env:PEARL_SHELL_PET) { $env:PEARL_SHELL_PET } else { 'E:\DSH_Chat\DSH_Common\pearl-shell\desktop-pet' }
+$petDir = if ($env:PEARL_SHELL_PET) { $env:PEARL_SHELL_PET } else { 'E:\DSH_Chat\DSH_Common\dsh-shell-floatingball\desktop-pet' }
 $buildDir = if ($env:PEARL_SHELL_BUILD) { $env:PEARL_SHELL_BUILD } else { Join-Path $petDir 'dist_new' }
 $srcAnim = Join-Path $petDir 'anim'
 $dstRoot = Join-Path $buildDir $cn

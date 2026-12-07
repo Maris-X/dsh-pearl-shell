@@ -229,7 +229,7 @@ E:\DSH\profiles\desktop\.dsh-market\state.json
 
 | 用途 | 路径 |
 | --- | --- |
-| 插件源码 | `E:\DSH_Chat\DSH_Common\pearl-shell\` |
+| 插件源码 | `E:\DSH_Chat\DSH_Common\dsh-shell-floatingball\` |
 | 已安装（真实生效） | `E:\DSH\profiles\desktop\node_modules\dsh-shell-floatingball\` |
 | 桌面球源码 | `pearl-shell\desktop-pet\` |
 | 桌面球 exe | `pearl-shell\desktop-pet\dist\DSH珍珠贝悬浮球\DSH珍珠贝悬浮球.exe` |
@@ -253,11 +253,11 @@ node -e "fetch('http://127.0.0.1:<端口>/plugins/dsh-shell-floatingball/state')
 # 期望：keys=20、win=300000、tasks 里只有真正在跑/刚结束的会话
 
 # 2) 完整自检（配置键 + 状态跟随）
-E:\University\Python\python3\python.exe "E:\DSH_Chat\DSH_Common\pearl-shell\desktop-pet\verify_live.py" <端口>
+E:\University\Python\python3\python.exe "E:\DSH_Chat\DSH_Common\dsh-shell-floatingball\desktop-pet\verify_live.py" <端口>
 
 # 3) 客户端 bundle 是否真的被服务（404 = 插件没加载）
 #    rev 用 rev.cjs 算，或看下面
-E:\University\Python\python3\python.exe "E:\DSH_Chat\DSH_Common\pearl-shell\desktop-pet\check_dsh.py"
+E:\University\Python\python3\python.exe "E:\DSH_Chat\DSH_Common\dsh-shell-floatingball\desktop-pet\check_dsh.py"
 
 # 4) 市场有没有又把插件停了
 Get-Content "E:\DSH\profiles\desktop\.dsh-market\state.json" -Raw

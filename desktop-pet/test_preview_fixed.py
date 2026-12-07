@@ -5,7 +5,7 @@ import os
 import sys
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-sys.path.insert(0, r"E:\DSH_Chat\DSH_Common\pearl-shell\desktop-pet")
+sys.path.insert(0, r"E:\DSH_Chat\DSH_Common\dsh-shell-floatingball\desktop-pet")
 
 from PySide6.QtWidgets import QApplication
 
