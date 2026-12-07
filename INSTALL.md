@@ -7,6 +7,18 @@
 
 ## 一、安装插件本体
 
+### 0. 最省事的方式（推荐）
+
+在 DSH 的 **插件 → 添加插件** 里粘一个包名就行，剩下的事（放进 vendor、登记依赖、建 Junction）都由 DSH 自己做：
+
+```
+dsh-shell-floatingball
+```
+
+也可以写 `github:Maris-X/dsh-shell-floatingball` 从仓库装。装完**重启一次 DSH**。
+
+下面 1~3 步是手动安装，只在你想改源码、或者 DSH 的自动安装出问题时才需要看。
+
 ### 1. 把仓库放进插件目录
 
 ```powershell
@@ -56,9 +68,13 @@ curl http://127.0.0.1:<端口>/plugins/dsh-shell-floatingball/state
 
 ### 方式 A：用打包好的（推荐给只是试试的人）
 
-1. 去 [Releases](../../releases) 下最新版的 `dsh-shell-floatingball-vX.Y.Z-win64.zip`
+1. 去 [Releases](https://github.com/Maris-X/dsh-shell-floatingball/releases) 挑**带 `win64.zip` 附件**的那一版
+   （没有附件的版本只有源码，里面不含桌面球），下载它的 `…-win64.zip`
 2. 解压到 `...\vendor\dsh-shell-floatingball\desktop-pet\dist\DSH珍珠贝悬浮球\`
 3. 重启 DSH（或右键托盘 → 退出后重开）
+
+> 插件只判断这个文件夹和 exe 在不在，不校验版本号。其实多数时候你**不需要手动做这一步**：
+> 插件第一次启动时会自己下载并解压；只有公司网络拦 GitHub 之类的情况下才需要手动放。
 
 目录里应该长这样：
 

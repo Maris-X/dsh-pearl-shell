@@ -8,11 +8,12 @@
 <img alt="许可证" src="https://img.shields.io/badge/license-BSD--3--Clause-263146?style=flat-square">
 <img alt="平台" src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-4b6fff?style=flat-square">
 <img alt="依赖" src="https://img.shields.io/badge/runtime-PySide6-2f6f4f?style=flat-square">
-<img alt="最新版本" src="https://img.shields.io/github/v/release/Maris-X/dsh-shell-floatingball?sort=semver&label=release&color=f0a441&style=flat-square">
+<img alt="插件版本" src="https://img.shields.io/github/v/release/Maris-X/dsh-shell-floatingball?sort=semver&label=plugin&color=f0a441&style=flat-square">
+<img alt="npm" src="https://img.shields.io/npm/v/dsh-shell-floatingball?label=npm&color=cb3837&style=flat-square">
 
 <br>
 
-<a href="https://github.com/Maris-X/dsh-shell-floatingball/releases/latest"><img alt="下载最新版" src="https://img.shields.io/badge/⬇_下载-最新版-2f6f4f?style=for-the-badge"></a>
+<a href="#快速开始"><img alt="安装" src="https://img.shields.io/badge/⬇_安装-一条命令-2f6f4f?style=for-the-badge"></a>
 <a href="INSTALL.md"><img alt="安装说明" src="https://img.shields.io/badge/安装-三分钟-4b6fff?style=for-the-badge"></a>
 
 </div>
@@ -36,19 +37,24 @@
 
 <div align="center">
 
-### ⬇️ [**桌面球安装包（Windows）**](https://github.com/Maris-X/dsh-shell-floatingball/releases/latest)
+### ⬇️ [**装插件 → 桌面球自动就位**](#快速开始)
 
-**插件本体在仓库里，桌面球（75 MB 的 Python 运行时 + 动画素材）在 Release 里**
+**插件本体在仓库 / npm 里；桌面球（75 MB 的 Python 运行时 + 动画素材）由插件首次启动时自动取回**
 
 </div>
 
 | 产物 | 说明 | 从哪里拿 |
 | :--- | :--- | :--- |
-| **插件本体** | `index.js` / `client.js` / `cordis.patch.yml`，几十 KB | 本仓库（`main` 分支） |
-| **桌面球** | `dsh-shell-floatingball-v1.0.0-win64.zip`，解压即用，不用装 Python | [Releases](https://github.com/Maris-X/dsh-shell-floatingball/releases/latest) |
+| **插件本体** | `index.js` / `client.js` / `cordis.patch.yml`，几十 KB | 本仓库（`main` 分支）或 npm |
+| **桌面球** | Windows 免安装包（不用装 Python） | **不用你手动下**，插件首次启动时自动下载并解压 |
 | **源码** | 桌面球的 Python 源码 + 动画素材 | 本仓库 `desktop-pet/` |
 
-> 为什么分两处：桌面球是 75 MB 的 PyInstaller 产物，塞进 git 会让仓库变成几百 MB；
+只有自动下载失败（公司网络拦 GitHub 之类）时才需要手动放一次，做法见
+[快速开始 → 如果自动下载失败](#如果自动下载失败)。手动下载入口是
+[Releases 列表](https://github.com/Maris-X/dsh-shell-floatingball/releases)——
+挑**带 `win64.zip` 附件**的那一版即可，插件认的是解压出来的文件夹，不是版本号。
+
+> 为什么分两处：桌面球是 75 MB 的 PyInstaller 产物，塞进 git 或 npm 包会让每次安装都背上这份体积；
 > 插件本体只有几十 KB，适合跟着代码走。
 
 ## 这是什么
@@ -77,10 +83,17 @@
 github:Maris-X/dsh-shell-floatingball
 ```
 
+或者用 npm 包名（代码与仓库同一份，看你在哪边方便）：
+
+```
+dsh-shell-floatingball
+```
+
 命令行（`dsh web` 场景）等价：
 
 ```bash
 dsh plugin --profile <你的 profile> add github:Maris-X/dsh-shell-floatingball
+#   或：dsh plugin --profile <你的 profile> add dsh-shell-floatingball
 ```
 
 命令行的 `--profile` 要填宿主实际用的名字（常见是 `web` 或 `desktop`）。
@@ -89,8 +102,10 @@ dsh plugin --profile <你的 profile> add github:Maris-X/dsh-shell-floatingball
 然后**重启一次 DSH**。就完了。
 
 重启后插件发现 `desktop-pet/dist/` 里没有桌面球，会自己去 Releases 拉那份 75 MB 的包，
-解压好再把它拉起来——**只用等一次**（实测 7 秒左右，慢网络也就十几秒），之后每次启动都是秒开。
-过程中可以在 DSH 日志里看到 `桌面球未安装，正在从 Releases 下载` 和 `桌面球已就位`。
+解压好再把它拉起来——**只用等一次**，之后每次启动都是秒开。
+耗时看网速：实测直连 44 秒（中间一次连接超时、自带重试兜住了）、走代理 111 秒；
+下载期间球还没出来是正常的。过程中可以在 DSH 日志里看到
+`桌面球未安装，正在从 Releases 下载` 和 `桌面球已就位`。
 
 球出来之后，建议去设置页把 **球的大小** 和 **提示音** 调成你喜欢的；球可以用鼠标直接拖，位置会记住。
 
@@ -101,8 +116,8 @@ dsh plugin --profile <你的 profile> add github:Maris-X/dsh-shell-floatingball
 
 公司网络拦 GitHub、下载超时之类的情况，手动放一次就行（放好之后插件不会再下载）：
 
-1. 下 [v1.0.0 的 Release](https://github.com/Maris-X/dsh-shell-floatingball/releases/tag/v1.0.0) 里的
-   `dsh-shell-floatingball-v1.0.0-win64.zip`
+1. 打开 [Releases](https://github.com/Maris-X/dsh-shell-floatingball/releases)，挑**带 `win64.zip` 附件**的那一版
+   （列表里没附件的版本只有源码，没有桌面球），下载它的 `…-win64.zip`
 2. 解压出来的 `DSH珍珠贝悬浮球\` 整个文件夹放到
    `<DSH 安装目录>\profiles\<profile>\vendor\dsh-shell-floatingball\desktop-pet\dist\`（没有 `dist` 就建一个）
 3. 重启 DSH
@@ -112,6 +127,12 @@ dsh plugin --profile <你的 profile> add github:Maris-X/dsh-shell-floatingball
 ```
 ...\desktop-pet\dist\DSH珍珠贝悬浮球\DSH珍珠贝悬浮球.exe
 ```
+
+> 插件只检查这个文件夹在不在、里面有没有 exe，不校验版本号，所以放哪一版都能被认出来。
+> 想确认放对了，重启后看 DSH 日志有没有 `桌面球已就位`。
+
+如果你有代理，也可以在启动 DSH 前设好 `HTTPS_PROXY`（例如 `http://127.0.0.1:7897`）——
+插件调的是系统自带的 `curl.exe`，它会自己认这个环境变量，自动下载就能走代理成功。
 
 ### 只想要设置页，不装桌面球？
 
