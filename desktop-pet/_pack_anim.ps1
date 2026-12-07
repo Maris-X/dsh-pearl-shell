@@ -23,17 +23,7 @@ if (-not (Test-Path -LiteralPath $srcAnim)) { throw ("anim source missing: " + $
 if (Test-Path -LiteralPath $dstAnim) { Remove-Item -LiteralPath $dstAnim -Recurse -Force }
 New-Item -ItemType Directory -Path $dstAnim | Out-Null
 
-# Only ship the runtime assets (skip the dev-only check images).
-$keep = @('shell_closed.png','layer_back.png','layer_tray.png','layer_pearl.png','meta.json')
-foreach ($f in $keep) {
-    $src = Join-Path $srcAnim $f
-    if (Test-Path -LiteralPath $src) {
-        Copy-Item -LiteralPath $src -Destination (Join-Path $dstAnim $f) -Force
-        Write-Host ("  anim: " + $f)
-    } else {
-        Write-Host ("  MISSING: " + $f)
-    }
-}
+# Only copy the current runtime animation trees below.
 
 # Sequence frames (plan A): copy the whole frames tree recursively.
 $framesSrc = Join-Path $srcAnim 'frames'
