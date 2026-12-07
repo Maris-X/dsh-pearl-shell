@@ -1257,14 +1257,21 @@ function ensurePetBundle(logger) {
 	const dist = join(here, "desktop-pet", "dist");
 	logger.info?.("dsh-shell-floatingball: 桌面球未安装，正在从 Releases 下载（约 75 MB，只需一次）");
 
-	// 路径和 URL 通过环境变量传，避免中文路径在 -Command 里被引号/编码搞坏
+	// 路径和 URL 通过环境变量传，避免中文路径在 -Command 里被引号/编码搞坏。
+	// 优先用系统自带的 curl.exe：同一个包它跑 5 秒，Invoke-WebRequest 要 145 秒。
 	const script = [
 		"$ErrorActionPreference='Stop'",
 		"$ProgressPreference='SilentlyContinue'",
 		"New-Item -ItemType Directory -Force -Path $env:DSH_PET_DIST | Out-Null",
 		"$tmp = Join-Path $env:TEMP ('dsh-pet-' + [guid]::NewGuid().ToString('N') + '.zip')",
 		"try {",
-		"  Invoke-WebRequest -Uri $env:DSH_PET_URL -OutFile $tmp -UseBasicParsing",
+		"  $curl = Join-Path $env:SystemRoot 'System32\\curl.exe'",
+		"  if (Test-Path -LiteralPath $curl) {",
+		"    & $curl -sSL --fail --retry 2 -o $tmp $env:DSH_PET_URL",
+		"    if ($LASTEXITCODE -ne 0) { throw ('curl exit ' + $LASTEXITCODE) }",
+		"  } else {",
+		"    Invoke-WebRequest -Uri $env:DSH_PET_URL -OutFile $tmp -UseBasicParsing",
+		"  }",
 		"  Expand-Archive -LiteralPath $tmp -DestinationPath $env:DSH_PET_DIST -Force",
 		"} finally {",
 		"  Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue",
