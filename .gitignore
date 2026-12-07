@@ -86,3 +86,6 @@ desktop-pet/blender3d_v2/*.log
 
 # 音效音量缓存（运行时按 5% 步进重新生成）
 desktop-pet/sounds/_cache/
+
+# 本机 npm registry 覆盖，不进仓库
+.npmrc
